@@ -136,6 +136,8 @@
 @media (max-width: 850px) {
   .navbar {
     padding: 0.75rem 1rem !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .navbar .cart-btn-wrapper {
