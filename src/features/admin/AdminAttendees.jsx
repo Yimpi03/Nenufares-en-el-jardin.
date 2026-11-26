@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { api } from "../../api";
+import { downloadWorkbook } from "./download-workbook";
 export default function AdminAttendees({ eventsData = [] }) {
   const [rows, setRows] = useState([]),
     [eventId, setEventId] = useState(""),
@@ -126,6 +127,18 @@ export default function AdminAttendees({ eventsData = [] }) {
       stop();
     }
   };
+  const confirmedAttendees = rows.filter(
+    (row) => row.status === "confirmada" && (!eventId || String(row.eventId) === eventId),
+  );
+  const exportAttendees = () => {
+    downloadWorkbook("asistentes-nenufares", [
+      "Reservación", "Cliente", "Correo", "Teléfono", "Evento", "Fecha del evento",
+      "Lugares reservados", "Pago",
+    ], confirmedAttendees.map((row) => [
+      row.id, row.name, row.email, row.phone, row.eventTitle, row.date,
+      row.places, row.totalPaid,
+    ]));
+  };
   return (
     <section className="commerce-panel">
       <h2>Asistentes y control de entradas</h2>
@@ -148,6 +161,10 @@ export default function AdminAttendees({ eventsData = [] }) {
           ))}
         </select>
       </label>
+      <button type="button" disabled={!confirmedAttendees.length} onClick={exportAttendees}>
+        Descargar asistentes en Excel
+      </button>
+      <p>El Excel incluye las reservas confirmadas del evento seleccionado o de todos si no seleccionas uno.</p>
       {camera ? (
         <>
           <video ref={video} playsInline muted />

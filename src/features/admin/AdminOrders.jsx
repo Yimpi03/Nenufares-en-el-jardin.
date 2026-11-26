@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, updated } from "../../api";
+import { downloadWorkbook } from "./download-workbook";
 import { money } from "../../../shared/commerce";
 export default function AdminOrders({ ordersData = [] }) {
   const [error, setError] = useState(""),
@@ -19,6 +20,22 @@ export default function AdminOrders({ ordersData = [] }) {
       setBusy(false);
     }
   };
+  const purchases = ordersData.filter(
+    (order) => order.paymentStatus === "approved" && order.status !== "Cancelado",
+  );
+  const exportPurchases = () => {
+    downloadWorkbook("compras-nenufares", [
+      "Pedido", "Cliente", "Correo", "Teléfono", "Dirección", "Fecha",
+      "Productos", "Total (MXN)", "Estado del pedido",
+    ], purchases.map((order) => [
+      order.id, order.customerName, order.customerEmail, order.address?.phone,
+      Object.entries(order.address ?? {}).filter(([key, value]) => key !== "phone" && value)
+        .map(([, value]) => value).join(", "),
+      order.purchasedAt ? new Date(order.purchasedAt).toLocaleString("es-MX") : order.date,
+      order.items.map((item) => `${item.quantity} × ${item.title}`).join(" | "),
+      order.total, order.status,
+    ]));
+  };
   return (
     <section className="commerce-panel">
       <h2>Pedidos, pagos y entregas</h2>
@@ -26,6 +43,9 @@ export default function AdminOrders({ ordersData = [] }) {
         El total incluye los envíos. Despacha únicamente pagos verificados. Un
         cambio de estado no genera reembolsos.
       </p>
+      <button type="button" onClick={exportPurchases} disabled={!purchases.length}>
+        Descargar compras en Excel
+      </button>
       {error && (
         <p className="commerce-error" role="alert">
           {error}
