@@ -148,8 +148,11 @@
     transform: translateX(-50%);
   }
 
-  .navbar .btn-carrito {
+  .navbar .cart-btn-wrapper .btn-carrito {
     min-height: 44px;
+    padding: 0.6rem 1rem;
+    gap: 0.5rem;
+    font-size: 0.875rem;
     box-shadow: 0 4px 16px rgba(13, 35, 32, 0.35);
   }
 
