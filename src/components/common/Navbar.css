@@ -136,8 +136,9 @@
 @media (max-width: 850px) {
   .navbar {
     padding: 0.75rem 1rem !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    /* Keep the fixed cart relative to the viewport. */
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 
   .navbar .cart-btn-wrapper {
