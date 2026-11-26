@@ -132,3 +132,29 @@
   justify-content: center;
   box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
+
+@media (max-width: 850px) {
+  .navbar {
+    padding: 0.75rem 1rem !important;
+  }
+
+  .navbar .cart-btn-wrapper {
+    position: fixed;
+    left: 50%;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+  }
+
+  .navbar .btn-carrito {
+    min-height: 44px;
+    box-shadow: 0 4px 16px rgba(13, 35, 32, 0.35);
+  }
+
+  #root:has(.navbar .cart-btn-wrapper) {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  #root:has(.cart-overlay.open) .navbar .cart-btn-wrapper {
+    visibility: hidden;
+  }
+}
