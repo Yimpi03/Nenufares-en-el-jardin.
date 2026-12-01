@@ -1,0 +1,24 @@
+
+.contact-editor { box-sizing:border-box; width:min(100%, 62rem); margin-inline:auto; padding:clamp(.75rem, 3vw, 2rem); color:#203b31; font:1rem/1.5 system-ui,sans-serif; }
+.contact-editor-hero { padding:clamp(1.4rem, 4vw, 2.8rem); color:#fffdf2; background:linear-gradient(135deg,#193c30,#355c46); border-radius:1rem 2rem 1rem 1rem; }
+.contact-editor-hero h2 { margin:0; font:400 clamp(2rem,5vw,3.4rem)/1.1 Georgia,serif; }
+.contact-editor-hero p { margin:.55rem 0 0; color:#e5efe6; }
+.contact-editor-group { min-width:0; margin:1.25rem 0 0; padding:1rem; border:1px solid #c8d7c9; border-radius:1rem; background:#fffdf7; }
+.contact-editor-group legend { padding:0 .45rem; font-weight:750; }
+.contact-editor-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:1rem; }
+.contact-editor-grid label { display:grid; gap:.45rem; min-width:0; font-weight:650; }
+.contact-editor-label { display:flex; align-items:center; gap:.55rem; }
+.contact-editor-icon { display:grid; place-items:center; width:2rem; height:2rem; flex:none; border-radius:.55rem; background:#e5ede2; color:#274c39; }
+.contact-editor-icon-2 { background:#e5edfb; color:#194c9e; }
+.contact-editor-icon-3 { background:#f6e5ed; color:#a02e61; }
+.contact-editor-icon-6 { background:#fae7e4; color:#a93232; }
+.contact-editor input { box-sizing:border-box; width:100%; min-height:46px; padding:.6rem .75rem; border:1px solid #829687; border-radius:.55rem; background:white; color:#203b31; font:inherit; font-weight:400; }
+.contact-editor-hint { color:#425c4c; }
+.contact-editor-actions { position:sticky; bottom:0; display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; padding:.75rem; background:#f2f6ed; border:1px solid #c8d7c9; border-radius:.85rem; box-shadow:0 -5px 20px #203b311c; }
+.contact-editor-actions button { min-height:44px; border:1px solid #305744; border-radius:.5rem; padding:.5rem .85rem; background:#fffdf7; color:#244437; font:650 1rem system-ui,sans-serif; cursor:pointer; }
+.contact-editor-actions button[type=submit] { background:#234a37; color:white; }
+.contact-editor-actions button:disabled { opacity:.65; }
+.contact-editor :focus-visible { outline:3px solid #8b5d31; outline-offset:2px; }
+.contact-editor-feedback { margin:.3rem 0; }
+.contact-editor-feedback[role=alert] { color:#862c3b; }
+@media(max-width:560px) { .contact-editor-actions button { flex:1 1 100%; } }
