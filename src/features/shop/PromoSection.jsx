@@ -1,19 +1,22 @@
+import { useModuleText } from "../../commerce/useModuleText";
 import { useStore } from "../../commerce/useStore";
 import { money } from "../../../shared/commerce";
 import "./PromoSection.css";
 export default function PromoSection({ onAddToCart }) {
+  const text = useModuleText("Paquetes y promociones");
+
   const { store, error } = useStore();
   return (
     <section className="promo-section" id="promociones">
       <div className="promo-header">
         <div>
-          <p className="promo-kicker">SELECCIÓN DEL VIVERO</p>
+          <p className="promo-kicker">{text("0")} </p>
           <h2 className="promo-title">
-            Paquetes &amp; <span className="italic-pink">Promociones</span>
+            {text("1")}  <span className="italic-pink">{text("2")} </span>
           </h2>
         </div>
         <p className="promo-header-desc">
-          Precios y disponibilidad actualizados por el vendedor.
+          {text("3")} 
         </p>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -29,13 +32,13 @@ export default function PromoSection({ onAddToCart }) {
               )}
               <span className="promo-badge">
                 {p.promotionPrice !== null && p.basePrice > 0
-                  ? `${Math.round((1 - p.price / p.basePrice) * 100)}% de descuento`
-                  : "Precio de paquete"}
+                  ? `${Math.round((1 - p.price / p.basePrice) * 100)}% ${text("4")}`
+                  : text("5")}
               </span>
               <h3 className="promo-card-title">{p.title}</h3>
               <p className="promo-card-subtitle">{p.subtitle}</p>
               <p className="promo-card-desc">{p.description}</p>
-              <p>{p.stock} paquetes disponibles</p>
+              <p>{p.stock} {text("6")}</p>
             </div>
             <div className="promo-card-bottom">
               <div className="promo-pricing-row">
@@ -58,7 +61,7 @@ export default function PromoSection({ onAddToCart }) {
                   )
                 }
               >
-                {p.stock === 0 ? "Por confirmar existencias" : "Añadir paquete"}
+                {p.stock === 0 ? text("7") : text("8")}
               </button>
             </div>
           </article>

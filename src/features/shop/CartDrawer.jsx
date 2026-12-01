@@ -1,3 +1,4 @@
+import { useModuleText } from "../../commerce/useModuleText";
 import { useRef, useState } from 'react';
 import { X, Minus, Plus, ArrowRight } from 'lucide-react';
 import CheckoutModal from './CheckoutModal'; // <-- Importamos el modal de pago
@@ -8,6 +9,7 @@ import { effectivePrice, family, money, sizes } from '../../../shared/commerce';
 import CatalogImage from '../../components/common/CatalogImage';
 
 const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, productsData }) => {
+  const text = useModuleText("Carrito");
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false); // Estado para abrir la pasarela de pagos
 
   const { store } = useStore();
@@ -72,7 +74,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
       <aside className={`cart-drawer ${isOpen ? 'open' : ''}`}>
         <header className="cart-header">
           <div>
-            <h2>Tu Carrito</h2>
+            <h2>{text("0")} </h2>
             <span className="cart-count">{cartItems.length} ARTÍCULOS</span>
           </div>
           <button className="btn-close-cart" onClick={onClose}>
@@ -82,7 +84,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
 
         <div className="cart-items-container">
           {cartItems.length === 0 ? (
-            <p className="empty-cart-text">Tu carrito está vacío</p>
+            <p className="empty-cart-text">{text("1")} </p>
           ) : (
             cartItems.map((item) => (
               <div key={item.lineId} className="cart-item" onClick={event => { if (!event.target.closest("button")) showDetails(item); }}>
@@ -115,15 +117,15 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
 
         <footer className="cart-footer">
           <div className="summary-row">
-            <span>Subtotal</span>
+            <span>{text("2")} </span>
             <span>${subtotal.toFixed(2)}</span>
           </div>
           <div className="summary-row">
-            <span>Envío</span>
-            <span>Se calcula al finalizar</span>
+            <span>{text("3")} </span>
+            <span>{text("4")} </span>
           </div>
           <div className="summary-row total-row">
-            <span>Productos (sin envío)</span>
+            <span>{text("5")} </span>
             <span>${subtotal.toFixed(2)}</span>
           </div>
           
@@ -133,7 +135,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
             disabled={cartItems.length === 0}
             style={{ opacity: cartItems.length === 0 ? 0.6 : 1, cursor: cartItems.length === 0 ? 'not-allowed' : 'pointer' }}
           >
-            Proceder al pago <ArrowRight size={16} />
+            {text("6")}  <ArrowRight size={16} />
           </button>
         </footer>
       </aside>
@@ -152,7 +154,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
               {Number.isFinite(maxQuantity) && <p>{maxQuantity} disponibles para esta selección</p>}
               {isWaterlily && (
                 <fieldset>
-                  <legend>Tamaño</legend>
+                  <legend>{text("7")} </legend>
                   <div className="cart-detail-sizes">
                     {sizes.map(option => (
                       <button key={option.id} type="button" aria-pressed={option.id === draft.size}
@@ -164,21 +166,21 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
                 </fieldset>
               )}
               {shipping.length > 0 && (
-                <label>Entrega
+                <label>{text("8")} 
                   <select value={shipping.some(method => method.id === draft.shippingType) ? draft.shippingType : ''} onChange={event => setDraft({ ...draft, shippingType: event.target.value })}>
-                    <option value="" disabled>Selecciona una opción</option>
+                    <option value="" disabled>{text("9")} </option>
                     {shipping.map(method => <option key={method.id} value={method.id}>
                       {method.label} · {method.quoteRequired ? 'Por cotizar' : money(method.cost)}
                     </option>)}
                   </select>
                 </label>
               )}
-              <label>Cantidad
+              <label>{text("10")} 
                 <input type="number" min="1" max={Number.isFinite(maxQuantity) ? maxQuantity : undefined}
                   value={draft.quantity || ''} onChange={event => setDraft({ ...draft, quantity: Number(event.target.value) })} />
               </label>
-              <div className="cart-detail-total"><span>Subtotal sin envío</span><strong>{money(price * draft.quantity)}</strong></div>
-              <button className="cart-detail-save" type="button" disabled={!canSave} onClick={saveDetails}>Guardar cambios</button>
+              <div className="cart-detail-total"><span>{text("11")} </span><strong>{money(price * draft.quantity)}</strong></div>
+              <button className="cart-detail-save" type="button" disabled={!canSave} onClick={saveDetails}>{text("12")} </button>
             </div>
           </div>
         )}

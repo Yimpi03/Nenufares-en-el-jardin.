@@ -1,3 +1,4 @@
+import { useModuleText } from "../../commerce/useModuleText";
 import { useState } from 'react';
 import { Clock, Users, MapPin } from 'lucide-react';
 import ReservationModal from './ReservationModal';
@@ -5,6 +6,8 @@ import './EventsSection.css';
 import CatalogImage from '../../components/common/CatalogImage';
 
 const EventsSection = ({ eventsData }) => {
+  const text = useModuleText("Eventos");
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
 
@@ -17,13 +20,13 @@ const EventsSection = ({ eventsData }) => {
     <section className="events-section" id="eventos">
       <div className="events-top-bar">
         <div>
-          <p className="events-kicker">AGENDA 2026</p>
+          <p className="events-kicker">{text("0")} </p>
           <h2 className="events-title">
-            Eventos <span>&amp;</span> <span className="italic-serif">Talleres</span>
+            {text("1")}  <span>&amp;</span> <span className="italic-serif">{text("2")} </span>
           </h2>
         </div>
         <p className="events-top-desc">
-          Aprende, explora y conecta con la comunidad de jardines acuáticos.
+          {text("3")} 
         </p>
       </div>
 
@@ -76,7 +79,7 @@ const EventsSection = ({ eventsData }) => {
                       className="btn-reserve-dark"
                       onClick={() => handleOpenReservation(ev)} 
                     >
-                      Reservar →
+                      {text("4")} 
                     </button>
                   </div>
                 </div>
@@ -85,7 +88,7 @@ const EventsSection = ({ eventsData }) => {
           })
         ) : (
           <p style={{ textAlign: 'center', gridColumn: '1 / -1', color: '#889995', fontStyle: 'italic' }}>
-            No hay eventos programados en este momento.
+            {text("5")} 
           </p>
         )}
       </div>

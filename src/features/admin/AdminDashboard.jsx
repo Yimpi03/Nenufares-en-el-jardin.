@@ -1,3 +1,4 @@
+import ModuleTextEditor from "../../commerce/ModuleTextEditor";
 import { useState } from "react";
 import {
   Package,
@@ -82,10 +83,17 @@ const AdminDashboard = ({
             <Truck size={18} /> Gestión de Proveedores
           </button>
           <button
-            className={`admin-nav-btn ${activeTab === "clientes" ? "active" : ""}`}
+            className={`admin-nav-btn ${activeTab === "textos" && <ModuleTextEditor />}
+        {activeTab === "clientes" ? "active" : ""}`}
             onClick={() => setActiveTab("clientes")}
           >
             <Users size={18} /> Clientes y correos
+          </button>
+          <button
+            className={`admin-nav-btn ${activeTab === "textos" ? "active" : ""}`}
+            onClick={() => setActiveTab("textos")}
+          >
+            Textos por módulo
           </button>
         </nav>
 

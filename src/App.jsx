@@ -1,3 +1,5 @@
+import { useStore } from './commerce/useStore';
+import { ModuleTextContext } from './commerce/useModuleText';
 import { useState, useEffect, useCallback } from 'react';
 import { api } from './api';
 import { useCatalogCollection } from './useCatalogCollection';
@@ -23,6 +25,7 @@ import Policies, {PolicyLink} from './commerce/Policies';
 import CustomerPurchases from './commerce/CustomerPurchases';
 
 function App() {
+  const { store } = useStore();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState([]);
   const [userSession, setUserSession] = useState(null);
@@ -83,7 +86,7 @@ function App() {
 
   // VISTA PÚBLICA DEL CLIENTE
   return (
-    <>
+    <ModuleTextContext.Provider value={store?.settings?.moduleText ?? {}}>
       <Policies/>
       <ShippingBanner />
       <Navbar 
@@ -112,7 +115,7 @@ function App() {
         cartItems={cartItems}
         setCartItems={setCartItems}
       />
-    </>
+    </ModuleTextContext.Provider>
   );
 }
 

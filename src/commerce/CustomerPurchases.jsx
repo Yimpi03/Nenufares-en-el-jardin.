@@ -1,8 +1,10 @@
+import { useModuleText } from "./useModuleText";
 import { useEffect, useState } from "react";
 import Tickets from "./Tickets";
 import { api } from "../api";
 import { money } from "../../shared/commerce";
 export default function CustomerPurchases({ user }) {
+  const text = useModuleText("Mis compras y entradas");
   const [orders, setOrders] = useState([]),
     [reservations, setReservations] = useState([]),
     [error, setError] = useState(""),
@@ -48,7 +50,7 @@ export default function CustomerPurchases({ user }) {
     });
   return (
     <section className="commerce-panel" id="mis-compras">
-      <h2>Mis compras y entradas</h2>
+      <h2>{text("0")} </h2>
       <p>
         El estado se confirma con el proveedor de pago. Si acabas de pagar,
         vuelve a actualizar.
@@ -58,7 +60,7 @@ export default function CustomerPurchases({ user }) {
           window.dispatchEvent(new CustomEvent("nenufares:updated"))
         }
       >
-        Actualizar estado
+        {text("1")} 
       </button>
       {error && (
         <p role="alert" className="commerce-error">
@@ -132,7 +134,7 @@ export default function CustomerPurchases({ user }) {
               <small>Por seguridad, obtener nuevas entradas QR invalida los códigos anteriores que aún no se hayan utilizado. Descarga y guarda el nuevo PDF.</small>
             </>
           ) : (
-            <p>El QR estará disponible al confirmarse el pago con Mercado Pago.</p>
+            <p>{text("2")} </p>
           )}
         </details>
       ))}

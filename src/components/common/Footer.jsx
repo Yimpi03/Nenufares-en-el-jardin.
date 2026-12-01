@@ -1,8 +1,11 @@
+import { useModuleText } from "../../commerce/useModuleText";
 import {useStore} from '../../commerce/useStore';
 
 import './Footer.css';
 
 const Footer = () => {
+  const text = useModuleText("Pie de página");
+
   const {store}=useStore();
   return (
     <footer className="site-footer">
@@ -11,29 +14,29 @@ const Footer = () => {
         {/* Columna 1: Logo y descripción */}
         <div className="footer-col-brand">
           <div className="footer-logo">
-            <span className="logo-aqua">Nenufares en </span><span className="logo-flora">el Jardín</span>
+            <span className="logo-aqua">{text("0")}  </span><span className="logo-flora">{text("1")} </span>
           </div>
           <p className="footer-brand-desc">
-            Plantas acuáticas, semillas y peces para tu jardín. Cultivamos vida en el agua con respeto por los ecosistemas naturales.
+            {text("2")} 
           </p>
         </div>
 
         {/* Columna 2: Enlaces de Navegación */}
         <div className="footer-col-links">
-          <h4>NAVEGACIÓN</h4>
+          <h4>{text("3")} </h4>
           <ul>
-            <li><a href="#productos">Productos</a></li>
-            <li><a href="#eventos">Eventos</a></li>
-            <li><a href="#promociones">Promociones</a></li>
-            <li><a href="#eventos">Reservar</a></li>
-            <li><a href="#ubicacion">Ubicacion</a></li>
+            <li><a href="#productos">{text("4")} </a></li>
+            <li><a href="#eventos">{text("5")} </a></li>
+            <li><a href="#promociones">{text("6")} </a></li>
+            <li><a href="#eventos">{text("7")} </a></li>
+            <li><a href="#ubicacion">{text("8")} </a></li>
           </ul>
         </div>
 
         {/* Columna 3: Contacto */}
         <div className="footer-col-contact">
-          <h4>CONTACTO</h4>
-          <p>{store?.settings.sellerAddress||'Domicilio de recolección: confirmar con el vendedor'}</p>
+          <h4>{text("9")} </h4>
+          <p>{store?.settings.sellerAddress||text("10")}</p>
           <p>{store?.settings.contactPhone}</p>
           <p>{store?.settings.contactEmail}</p>
         </div>
@@ -43,13 +46,13 @@ const Footer = () => {
       {/* Línea divisoria y barra inferior */}
       <div className="footer-bottom-bar">
         <div className="footer-bottom-content">
-          <span className="footer-copy">© 2026 Nenufares en el Jardín · TODOS LOS DERECHOS RESERVADOS</span>
-          <div className="footer-badges"><a href="/creditos-imagenes.html" target="_blank" rel="noreferrer">Créditos de imágenes</a>
-            <span>CULTIVO RESPONSABLE</span>
+          <span className="footer-copy">{text("11")} </span>
+          <div className="footer-badges"><a href="/creditos-imagenes.html" target="_blank" rel="noreferrer">{text("12")} </a>
+            <span>{text("13")} </span>
             <span>·</span>
-            <span>CONSULTA LAS CONDICIONES DE VENTA</span>
+            <span>{text("14")} </span>
             <span>·</span>
-            <span>AGUA TRATADA</span>
+            <span>{text("15")} </span>
           </div>
         </div>
       </div>
