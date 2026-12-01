@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api, updated } from "../api";
 import { moduleText } from "../../shared/module-text.js";
 
+const contactLabels = ["Teléfono público","Correo público","Enlace de Facebook","Enlace de Instagram","Número de WhatsApp con código de país","Enlace de TikTok","Enlace de YouTube"];
+
 export default function ModuleTextEditor() {
   const [saved, setSaved] = useState(null);
   const [selected, setSelected] = useState("Inicio");
@@ -60,13 +62,14 @@ export default function ModuleTextEditor() {
               {Object.keys(moduleText).map(module => <option key={module}>{module}</option>)}
             </select>
           </label>
+          {selected === "Contacto y redes" && <p>Usa enlaces HTTPS completos y un número con código de país para WhatsApp. Si dejas teléfono o correo vacíos, se usan los datos de la tienda.</p>}
           {selected === "Paquetes y promociones" && (
             <p>Para cambiar «Imagen ilustrativa de prueba» de un paquete, ve a Inventario del Vivero → Paquetes y promociones, abre el paquete y edita «Texto de la foto».</p>
           )}
           <fieldset disabled={busy} style={{ border: 0, padding: 0, display: "grid", gap: "1rem" }}>
             {Object.entries(moduleText[selected]).map(([key, original]) => (
               <label key={key}>
-                {original}
+                {selected === 'Contacto y redes' ? contactLabels[Number(key)] : original}
                 <textarea rows={original.length > 65 ? 3 : 1} maxLength={500}
                   value={draft[key] ?? original}
                   onChange={event => {
