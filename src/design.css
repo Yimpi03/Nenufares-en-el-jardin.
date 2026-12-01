@@ -28,3 +28,6 @@ html{scroll-padding-top:110px}body{background:#f8f7f1;color:#2c493a;font-family:
 @keyframes atelier-breathe{50%{opacity:.35;transform:scale(.82)}}
 @media(max-width:600px){.card-product-desc{font-size:10px;line-height:1.65}.navbar .nav-links a{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.atelier-loading-mark{animation:none}}
+
+#ubicacion .location-title { color: #24473b; }
+#ubicacion .location-title .italic-pink { color: #46664a; }
