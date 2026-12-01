@@ -83,8 +83,7 @@ const AdminDashboard = ({
             <Truck size={18} /> Gestión de Proveedores
           </button>
           <button
-            className={`admin-nav-btn ${activeTab === "textos" && <ModuleTextEditor />}
-        {activeTab === "clientes" ? "active" : ""}`}
+            className={`admin-nav-btn ${activeTab === "clientes" ? "active" : ""}`}
             onClick={() => setActiveTab("clientes")}
           >
             <Users size={18} /> Clientes y correos
@@ -104,6 +103,7 @@ const AdminDashboard = ({
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="admin-main-content">
+        {activeTab === "textos" && <ModuleTextEditor />}
         {activeTab === "clientes" && <AdminCommerce tab="clientes" />}
         {activeTab === "finanzas" && (
           <AdminStats ordersData={ordersData} productsData={productsData} />
