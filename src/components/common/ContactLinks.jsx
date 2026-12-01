@@ -20,7 +20,7 @@ function contactLink(value, index) {
   }
 }
 
-const icons = [
+export const contactIcons = [
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M6 3H3c0 10 8 18 18 18v-4l-5-2-2 2c-3-1-6-4-7-7l2-2z"/></svg>,
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>,
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M14 22v-9h3l.5-4H14V7c0-1 .3-2 2-2h2V2h-3c-3 0-5 2-5 5v2H7v4h3v9z"/></svg>,
@@ -39,7 +39,7 @@ export default function ContactLinks({ settings }) {
       const href = contactLink(value, index);
       const external = index >= 2;
       return href && <a key={index} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
-        {icons[index]}<span>{name || value}</span>
+        {contactIcons[index]}<span>{name || value}</span>
       </a>;
     })}
   </div>;
