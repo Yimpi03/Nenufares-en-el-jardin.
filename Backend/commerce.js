@@ -57,7 +57,16 @@ const shippingRow = (r) => ({
   carrier: r.carrier,
   notes: r.notes,
 });
+const packageSamplePhotos = {
+  "promo-1": "/images/catalogo/nenufar.jpg",
+  "promo-2": "/images/catalogo/loto.jpg",
+  "promo-3": "/images/catalogo/koi.jpg",
+};
 const packageRow = (r) => ({
+  ...(packageSamplePhotos[r.id] && {
+    image: packageSamplePhotos[r.id],
+    imageCaption: "Imagen ilustrativa de prueba",
+  }),
   ...r.datos,
   id: r.id,
   price: r.datos.promotionPrice ?? r.datos.basePrice,
