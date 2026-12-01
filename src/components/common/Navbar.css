@@ -164,3 +164,6 @@
     visibility: hidden;
   }
 }
+
+.cart-btn-wrapper { touch-action:none; user-select:none; z-index:50; }
+.navbar:has(.cart-btn-wrapper[style*="position: fixed"]) { backdrop-filter:none; }

@@ -1,10 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ShoppingBag, User, Menu, X, Sprout } from 'lucide-react';
 import AuthModal from './AuthModal';
 import UserProfileModal from './UserProfileModal';
 import './Navbar.css';
+import { dragCart } from './cartDrag';
 
 const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout }) => {
+  const cartButton = useRef(null);
+  useEffect(() => dragCart(cartButton.current, 'nenufares-cart-position'), []);
   const [menuOpen,setMenuOpen]=useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -43,8 +46,8 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
           )}
 
           {/* Botón del Carrito */}
-          <div className="cart-btn-wrapper">
-            <button className="btn-carrito" onClick={onOpenCart}>
+          <div className="cart-btn-wrapper" ref={cartButton}>
+            <button className="btn-carrito" aria-label="Abrir carrito de compras" onClick={onOpenCart}>
               <ShoppingBag size={18} /> Carrito
             </button>
             {cartCount > 0 && <span className="cart-badge-count">{cartCount}</span>}

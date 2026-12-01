@@ -1,11 +1,23 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, Minus, Plus, ArrowRight } from 'lucide-react';
 import CheckoutModal from './CheckoutModal'; // <-- Importamos el modal de pago
 import './CartDrawer.css';
+import Gallery from '../../commerce/Gallery';
+import { sizes } from '../../../shared/commerce';
 import CatalogImage from '../../components/common/CatalogImage';
 
-const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession }) => {
+const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, productsData }) => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false); // Estado para abrir la pasarela de pagos
+
+  const dialog = useRef(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const item = cartItems.find(entry => entry.lineId === selectedId);
+  const product = item && (productsData.find(entry => String(entry.id) === String(item.id)) ?? item);
+
+  const showDetails = entry => {
+    setSelectedId(entry.lineId);
+    dialog.current.showModal();
+  };
 
   const updateQuantity = (id, change) => {
     setCartItems(items => 
@@ -45,12 +57,12 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession }) =
             <p className="empty-cart-text">Tu carrito está vacío</p>
           ) : (
             cartItems.map((item) => (
-              <div key={item.lineId} className="cart-item">
+              <div key={item.lineId} className="cart-item" onClick={event => { if (!event.target.closest("button")) showDetails(item); }}>
                 <div className="item-image"><CatalogImage image={item.image} title={item.name || item.title} category={item.category} compact /></div>
                 
                 <div className="item-details">
                   <div className="item-title-row">
-                    <h4>{item.name || item.title}</h4>
+                    <h4><button type="button" className="cart-detail-link" onClick={() => showDetails(item)}>{item.name || item.title}</button></h4>
                     <button className="btn-remove-item" onClick={() => removeItem(item.lineId)}>
                       <X size={14} />
                     </button>
@@ -98,7 +110,23 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession }) =
         </footer>
       </aside>
 
-      {/* Modal de Pasarela de Pagos */}
+      <dialog ref={dialog} className="cart-detail-dialog" aria-label="Detalles del producto" onClose={() => setSelectedId(null)}>
+        <form method="dialog"><button className="cart-detail-close" aria-label="Cerrar detalles">×</button></form>
+        {item && (
+          <>
+            <h2>{item.name || item.title}</h2>
+            <Gallery key={item.lineId} product={product} />
+            <p>{product.description}</p>
+            {sizes.some(size => size.id === item.size) && <p>Tamaño seleccionado: {sizes.find(size => size.id === item.size).name}</p>}
+            <p>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)} / {item.unit}</p>
+            <div className="quantity-selector" aria-label="Cantidad">
+              <button type="button" aria-label="Disminuir cantidad" disabled={item.quantity <= 1} onClick={() => updateQuantity(selectedId, -1)}>−</button>
+              <span aria-live="polite">{item.quantity}</span>
+              <button type="button" aria-label="Aumentar cantidad" disabled={item.quantity >= Number(product.stock ?? Infinity)} onClick={() => updateQuantity(selectedId, 1)}>+</button>
+            </div>
+          </>
+        )}
+      </dialog>
       <CheckoutModal 
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
