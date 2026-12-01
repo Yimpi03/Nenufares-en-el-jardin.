@@ -45,7 +45,7 @@ html{scroll-padding-top:110px}body{background:#f8f7f1;color:#2c493a;font-family:
   font-weight: 750;
   letter-spacing: .08em;
 }
-#ubicacion :is(.loc-text-wrap p, .loc-text-wrap a, .nj-location-shipping p, .nj-supplier-note, .nj-supplier-card p) {
+#ubicacion :is(.loc-text-wrap p, .loc-text-wrap a, .nj-location-shipping p, .nj-supplier-note) {
   color: var(--location-text);
   font-size: 1rem;
   line-height: 1.55;
@@ -53,7 +53,7 @@ html{scroll-padding-top:110px}body{background:#f8f7f1;color:#2c493a;font-family:
 }
 #ubicacion .loc-text-wrap a { text-decoration: underline; text-underline-offset: .2em; }
 #ubicacion :is(.loc-icon-wrap, .nj-supplier-icon) { color: #486340; }
-#ubicacion :is(.suppliers-title, .nj-location-shipping h3, .nj-supplier-card h4) { color: var(--location-ink); }
+#ubicacion :is(.nj-location-shipping h3) { color: var(--location-ink); }
 #ubicacion .nj-location-shipping .policy-link { color: #234938; text-decoration: underline; font-size: 1rem; }
 #ubicacion .btn-google-maps {
   min-height: 48px;
@@ -75,3 +75,14 @@ html{scroll-padding-top:110px}body{background:#f8f7f1;color:#2c493a;font-family:
   #ubicacion .location-info-col { gap: 1.25rem; }
   #ubicacion .location-header { margin-bottom: 1.75rem; }
 }
+
+#ubicacion .suppliers-header .suppliers-title {
+  color: #173b2c;
+  font-size: clamp(1.85rem, 4.5vw, 2.8rem);
+  font-weight: 650;
+  line-height: 1.15;
+}
+#ubicacion .nj-supplier-card { background: #123229; }
+#ubicacion .nj-supplier-card h4 { color: #fffdf5; }
+#ubicacion .nj-supplier-card p { color: #dce9df; font-size: 1rem; }
+#ubicacion .nj-supplier-card .nj-supplier-icon { color: #efce83; }
