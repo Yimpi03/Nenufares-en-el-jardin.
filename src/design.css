@@ -86,3 +86,22 @@ html{scroll-padding-top:110px}body{background:#f8f7f1;color:#2c493a;font-family:
 #ubicacion .nj-supplier-card h4 { color: #fffdf5; }
 #ubicacion .nj-supplier-card p { color: #dce9df; font-size: 1rem; }
 #ubicacion .nj-supplier-card .nj-supplier-icon { color: #efce83; }
+
+#ubicacion .nj-supplier-card h4 { color: #fffdf5; font-size: 1.25rem; line-height: 1.25; margin: 0; }
+#ubicacion .nj-supplier-card p { color: #e6f0e8; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  #ubicacion .nj-supplier-wrap:has(.nj-supplier-card):not(:has(.nj-supplier-card:nth-child(3))) > button {
+    display: none;
+  }
+  #ubicacion .nj-supplier-track:has(.nj-supplier-card):not(:has(.nj-supplier-card:nth-child(3))) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    overflow: visible;
+  }
+  #ubicacion .nj-supplier-track:not(:has(.nj-supplier-card:nth-child(3))) .nj-supplier-card {
+    min-height: 0;
+    padding: 1.15rem;
+  }
+}
