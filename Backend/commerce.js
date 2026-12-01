@@ -1,3 +1,4 @@
+import { moduleText } from "../shared/module-text.js";
 import process from "node:process";
 import { Buffer } from "node:buffer";
 import {
@@ -443,6 +444,30 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
     }),
   );
   app.put(
+    "/api/admin/module-text",
+    admin,
+    wrap(async (req, res) => {
+      const { module, texts } = req.body;
+      if (typeof module !== "string" || !Object.hasOwn(moduleText, module) ||
+          !texts || typeof texts !== "object" || Array.isArray(texts)) {
+        fail("Módulo o textos inválidos.");
+      }
+      const defaults = moduleText[module];
+      const overrides = {};
+      for (const [key, value] of Object.entries(texts)) {
+        if (!Object.hasOwn(defaults, key) || typeof value !== "string" || value.length > 500) {
+          fail("Revisa los textos. Cada campo admite hasta 500 caracteres.");
+        }
+        if (value.trim() && value.trim() !== defaults[key]) overrides[key] = value.trim();
+      }
+      await pool.query(
+        "UPDATE store_settings SET datos = jsonb_set(datos, '{moduleText}', COALESCE(datos->'moduleText', '{}'::jsonb) || jsonb_build_object($1::text, $2::jsonb)) WHERE id=1",
+        [module, JSON.stringify(overrides)],
+      );
+      res.json({ success: true });
+    }),
+  );
+  app.put(
     "/api/admin/settings",
     admin,
     wrap(async (req, res) => {
@@ -462,7 +487,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           .slice(0, 2000);
       if (!str(data.sellerName) || !/^\S+@\S+\.\S+$/.test(data.contactEmail))
         fail("Completa nombre comercial y correo de contacto.");
-      await pool.query("UPDATE store_settings SET datos=$1 WHERE id=1", [data]);
+      await pool.query("UPDATE store_settings SET datos=datos || $1::jsonb WHERE id=1", [data]);
       res.json({ success: true });
     }),
   );

@@ -1,3 +1,4 @@
+import ModuleTextEditor from "../../commerce/ModuleTextEditor";
 import { useState } from "react";
 import {
   Package,
@@ -87,6 +88,12 @@ const AdminDashboard = ({
           >
             <Users size={18} /> Clientes y correos
           </button>
+          <button
+            className={`admin-nav-btn ${activeTab === "textos" ? "active" : ""}`}
+            onClick={() => setActiveTab("textos")}
+          >
+            Textos por módulo
+          </button>
         </nav>
 
         <button className="admin-logout-btn" onClick={onLogout}>
@@ -96,6 +103,7 @@ const AdminDashboard = ({
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="admin-main-content">
+        {activeTab === "textos" && <ModuleTextEditor />}
         {activeTab === "clientes" && <AdminCommerce tab="clientes" />}
         {activeTab === "finanzas" && (
           <AdminStats ordersData={ordersData} productsData={productsData} />

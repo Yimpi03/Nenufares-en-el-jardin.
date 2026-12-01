@@ -1,3 +1,4 @@
+import { useModuleText } from "../../commerce/useModuleText";
 import { useState } from "react";
 import CatalogImage from "../../components/common/CatalogImage";
 import Gallery from "../../commerce/Gallery";
@@ -6,6 +7,8 @@ import { useStore } from "../../commerce/useStore";
 import { family, sizes, money, effectivePrice } from "../../../shared/commerce";
 import "./ProductSection.css";
 export default function ProductSection({ productsData = [], onAddToCart }) {
+  const text = useModuleText("Catálogo");
+
   const [product, setProduct] = useState(null),
     [filter, setFilter] = useState("Todo"),
     [search, setSearch] = useState(""),
@@ -36,9 +39,9 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
   return (
     <section className="product-section" id="productos">
       <div className="product-header-top">
-        <p className="prod-kicker">CATÁLOGO</p>
+        <p className="prod-kicker">{text("0")} </p>
         <h2 className="prod-main-title">
-          Nuestra <span className="italic-pink">Colección</span>
+          {text("1")}  <span className="italic-pink">{text("2")} </span>
         </h2>
       </div>
       <div className="product-filters-row">
@@ -62,7 +65,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
         <div className="product-search-box">
           <input
             aria-label="Buscar productos"
-            placeholder="Buscar nenúfares, lotos, peces…"
+            placeholder={text("3")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -86,7 +89,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
               {p.discountPercent > 0 && (
                 <span className="card-badge-pill">−{p.discountPercent}%</span>
               )}
-              <span className="card-stock-pill">{p.stock} disponibles</span>
+              <span className="card-stock-pill">{p.stock} {text("12")}</span>
             </button>
             <div className="product-card-body">
               <span className="card-category-label">{p.category}</span>
@@ -103,14 +106,14 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                   <small> / {p.unit}</small>
                 </span>
                 <button className="btn-add-catalog" onClick={() => open(p)}>
-                  Ver detalle
+                  {text("5")} 
                 </button>
               </div>
             </div>
           </article>
         ))}
       </div>
-      {!matches.length && <p>No hay productos en esta selección.</p>}
+      {!matches.length && <p>{text("4")} </p>}
       {product && (
         <div className="commerce-overlay">
           <section
@@ -134,7 +137,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                 <p>{product.description}</p>
                 {family(product.category) === "waterlily" && (
                   <>
-                    <h3>Elige el tamaño</h3>
+                    <h3>{text("6")} </h3>
                     <div className="size-options">
                       {sizes.map((s) => (
                         <button
@@ -160,15 +163,13 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                     </div>
                     <p>
                       <small>
-                        Dimensiones de referencia del catálogo; confirma con el
-                        vendedor si corresponden a hoja, planta o recipiente y
-                        la medida del ejemplar.
+                        {text("13")} 
                       </small>
                     </p>
                   </>
                 )}
                 <label>
-                  Entrega
+                  {text("7")} 
                   <select
                     value={method}
                     onChange={(e) => setMethod(e.target.value)}
@@ -187,7 +188,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                 </label>
                 {error && <p role="alert">{error}</p>}
                 <label>
-                  Cantidad
+                  {text("8")} 
                   <input
                     type="number"
                     min="1"
@@ -198,7 +199,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                 </label>
                 <h3>
                   {money(unit * quantity)}{" "}
-                  <small>+ envío calculado al finalizar</small>
+                  <small>{text("9")} </small>
                 </h3>
                 <button
                   disabled={
@@ -215,11 +216,11 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                     setProduct(null);
                   }}
                 >
-                  Añadir al carrito
+                  {text("10")} 
                 </button>
                 <p>
                   <PolicyLink>
-                    Envíos, devoluciones, pagos y privacidad
+                    {text("11")} 
                   </PolicyLink>
                 </p>
               </div>

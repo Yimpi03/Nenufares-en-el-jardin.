@@ -1,11 +1,14 @@
+import { useModuleText } from "../../commerce/useModuleText";
 function ShippingBanner() {
+  const text = useModuleText("Aviso de envío");
+
   return (
     <div className="shipping-banner">
       <div className="shipping-line"></div>
       <div>
-        <p>ENVÍO ESPECIAL</p>
+        <p>{text("0")} </p>
         <strong>
-          Entrega local, recolección y rutas nacionales · Consulta condiciones y tiempos estimados
+          {text("1")} 
         </strong>
       </div>
     </div>
