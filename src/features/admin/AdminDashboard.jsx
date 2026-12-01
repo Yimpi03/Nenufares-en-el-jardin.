@@ -94,6 +94,10 @@ const AdminDashboard = ({
           >
             Textos por módulo
           </button>
+          <button className={`admin-nav-btn ${activeTab === "contacto" ? "active" : ""}`}
+            onClick={() => setActiveTab("contacto")}>
+            Contacto y redes
+          </button>
         </nav>
 
         <button className="admin-logout-btn" onClick={onLogout}>
@@ -104,6 +108,7 @@ const AdminDashboard = ({
       {/* CONTENIDO PRINCIPAL */}
       <main className="admin-main-content">
         {activeTab === "textos" && <ModuleTextEditor />}
+        {activeTab === "contacto" && <ModuleTextEditor contactOnly />}
         {activeTab === "clientes" && <AdminCommerce tab="clientes" />}
         {activeTab === "finanzas" && (
           <AdminStats ordersData={ordersData} productsData={productsData} />
