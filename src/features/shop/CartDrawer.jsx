@@ -3,20 +3,48 @@ import { X, Minus, Plus, ArrowRight } from 'lucide-react';
 import CheckoutModal from './CheckoutModal'; // <-- Importamos el modal de pago
 import './CartDrawer.css';
 import Gallery from '../../commerce/Gallery';
-import { sizes } from '../../../shared/commerce';
+import { useStore } from '../../commerce/useStore';
+import { effectivePrice, family, money, sizes } from '../../../shared/commerce';
 import CatalogImage from '../../components/common/CatalogImage';
 
 const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, productsData }) => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false); // Estado para abrir la pasarela de pagos
 
+  const { store } = useStore();
+  const [draft, setDraft] = useState(null);
   const dialog = useRef(null);
   const [selectedId, setSelectedId] = useState(null);
   const item = cartItems.find(entry => entry.lineId === selectedId);
-  const product = item && (productsData.find(entry => String(entry.id) === String(item.id)) ?? item);
+  const catalogProduct = item && productsData.find(entry => String(entry.id) === String(item.id));
+  const product = catalogProduct || item;
 
   const showDetails = entry => {
     setSelectedId(entry.lineId);
+    setDraft({ size: entry.size || 'mediano', shippingType: entry.shippingType || 'pickup', quantity: entry.quantity });
     dialog.current.showModal();
+  };
+
+  const isWaterlily = catalogProduct && family(product.category) === 'waterlily';
+  const shipping = (store?.shipping ?? []).filter(method => product && method.families.includes(family(product.category)));
+  const size = sizes.find(option => option.id === draft?.size);
+  const price = product && item && (catalogProduct && item.size
+    ? effectivePrice(product.basePrice ?? product.price, product.discountPercent, isWaterlily ? size?.priceExtra ?? 0 : 0)
+    : item.price);
+  const otherQuantity = item ? cartItems.filter(line => line.id === item.id && line.lineId !== item.lineId)
+    .reduce((sum, line) => sum + line.quantity, 0) : 0;
+  const maxQuantity = product ? Math.max(0, Number(product.stock ?? Infinity) - otherQuantity) : 0;
+  const canSave = draft && Number.isInteger(draft.quantity) && draft.quantity > 0 && draft.quantity <= maxQuantity &&
+    (!shipping.length || shipping.some(method => method.id === draft.shippingType));
+  const saveDetails = () => {
+    if (!canSave) return;
+    setCartItems(lines => {
+      const duplicate = lines.find(line => line.lineId !== item.lineId && line.id === item.id &&
+        line.size === draft.size && line.shippingType === draft.shippingType);
+      return lines.filter(line => line !== duplicate).map(line => line.lineId === selectedId
+        ? { ...line, ...draft, price, quantity: draft.quantity + (duplicate?.quantity ?? 0) }
+        : line);
+    });
+    dialog.current.close();
   };
 
   const updateQuantity = (id, change) => {
@@ -112,19 +140,46 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
 
       <dialog ref={dialog} className="cart-detail-dialog" aria-label="Detalles del producto" onClose={() => setSelectedId(null)}>
         <form method="dialog"><button className="cart-detail-close" aria-label="Cerrar detalles">×</button></form>
-        {item && (
-          <>
-            <h2>{item.name || item.title}</h2>
+        {item && draft && (
+          <div className="cart-detail-grid">
             <Gallery key={item.lineId} product={product} />
-            <p>{product.description}</p>
-            {sizes.some(size => size.id === item.size) && <p>Tamaño seleccionado: {sizes.find(size => size.id === item.size).name}</p>}
-            <p>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(item.price)} / {item.unit}</p>
-            <div className="quantity-selector" aria-label="Cantidad">
-              <button type="button" aria-label="Disminuir cantidad" disabled={item.quantity <= 1} onClick={() => updateQuantity(selectedId, -1)}>−</button>
-              <span aria-live="polite">{item.quantity}</span>
-              <button type="button" aria-label="Aumentar cantidad" disabled={item.quantity >= Number(product.stock ?? Infinity)} onClick={() => updateQuantity(selectedId, 1)}>+</button>
+            <div className="cart-detail-info">
+              <span className="cart-detail-kicker">{product.category}</span>
+              <h2>{item.name || item.title}</h2>
+              <p>{product.description}</p>
+              <p><strong>{money(price)}</strong> / {item.unit}</p>
+              {Number.isFinite(maxQuantity) && <p>{maxQuantity} disponibles para esta selección</p>}
+              {isWaterlily && (
+                <fieldset>
+                  <legend>Tamaño</legend>
+                  <div className="cart-detail-sizes">
+                    {sizes.map(option => (
+                      <button key={option.id} type="button" aria-pressed={option.id === draft.size}
+                        onClick={() => setDraft({ ...draft, size: option.id })}>
+                        <strong>{option.name}</strong><small>{option.desc}</small>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {shipping.length > 0 && (
+                <label>Entrega
+                  <select value={shipping.some(method => method.id === draft.shippingType) ? draft.shippingType : ''} onChange={event => setDraft({ ...draft, shippingType: event.target.value })}>
+                    <option value="" disabled>Selecciona una opción</option>
+                    {shipping.map(method => <option key={method.id} value={method.id}>
+                      {method.label} · {method.quoteRequired ? 'Por cotizar' : money(method.cost)}
+                    </option>)}
+                  </select>
+                </label>
+              )}
+              <label>Cantidad
+                <input type="number" min="1" max={Number.isFinite(maxQuantity) ? maxQuantity : undefined}
+                  value={draft.quantity || ''} onChange={event => setDraft({ ...draft, quantity: Number(event.target.value) })} />
+              </label>
+              <div className="cart-detail-total"><span>Subtotal sin envío</span><strong>{money(price * draft.quantity)}</strong></div>
+              <button className="cart-detail-save" type="button" disabled={!canSave} onClick={saveDetails}>Guardar cambios</button>
             </div>
-          </>
+          </div>
         )}
       </dialog>
       <CheckoutModal 
