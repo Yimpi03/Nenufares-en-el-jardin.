@@ -323,3 +323,14 @@
     align-items: flex-start;
   }
 }
+.promo-package-photo { margin: 0 0 1.25rem; }
+.promo-package-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #ffffff12;
+  border-radius: .65rem;
+}
+.promo-package-photo figcaption { margin-top: .5rem; color: #e0e9de; font-size: .875rem; }
+.promo-card-desc { white-space: pre-line; }

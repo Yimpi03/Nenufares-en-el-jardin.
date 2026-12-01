@@ -21,6 +21,12 @@ export default function PromoSection({ onAddToCart }) {
         {store?.packages.map((p) => (
           <article key={p.id} className={`promo-card ${p.theme}`}>
             <div className="promo-card-top">
+              {p.image && (
+                <figure className="promo-package-photo">
+                  <img src={p.image} alt={p.imageCaption || p.title} loading="lazy" decoding="async" />
+                  {p.imageCaption && <figcaption>{p.imageCaption}</figcaption>}
+                </figure>
+              )}
               <span className="promo-badge">
                 {p.promotionPrice !== null && p.basePrice > 0
                   ? `${Math.round((1 - p.price / p.basePrice) * 100)}% de descuento`

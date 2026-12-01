@@ -407,7 +407,15 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         )
       )
         fail("Paquete inválido.");
+      const image = typeof x.image === "string" ? x.image.trim() : "";
+      if (
+        image &&
+        !imageOK(image) &&
+        !(image.length <= 500000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(image))
+      ) fail("La foto del paquete debe ser una imagen válida.");
       const data = {
+        image,
+        imageCaption: String(x.imageCaption || "").trim().slice(0, 180),
         title: x.title,
         subtitle: String(x.subtitle || "").slice(0, 150),
         description: String(x.description || "").slice(0, 4000),
