@@ -21,6 +21,30 @@ import { api, updated } from "../api";
 import { money } from "../../shared/commerce";
 import { PolicyLink } from "./Policies";
 import { newIdentifier } from "./identifiers";
+async function preparePackagePhoto(file) {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024) {
+    throw new Error("Elige una foto JPG, PNG o WebP de hasta 15 MB.");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.86, 0.72, 0.54, 0.35]) {
+      const image = canvas.toDataURL("image/jpeg", quality);
+      if (image.length <= 500000 && image.startsWith("data:image/jpeg;base64,")) return image;
+    }
+    throw new Error("La foto es demasiado pesada. Prueba con una imagen más pequeña.");
+  } finally {
+    bitmap.close();
+  }
+}
+
 const families = [
   ["fish", "Peces"],
   ["waterlily", "Nenúfares"],
@@ -36,6 +60,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
+    [photoBusy, setPhotoBusy] = useState(false),
     [newPackageId, setNewPackageId] = useState(null);
   useEffect(() => {
     let live = true;
@@ -129,6 +154,8 @@ export default function AdminCommerce({ tab, embedded = false }) {
                     title: "Nuevo paquete",
                     subtitle: "",
                     description: "",
+                    image: "",
+                    imageCaption: "",
                     basePrice: 0,
                     promotionPrice: null,
                     families: ["lotus"],
@@ -375,7 +402,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    save(`/admin/packages/${p.id}`, p);
+                    if (!photoBusy) save(`/admin/packages/${p.id}`, p);
                   }}
                 >
                   <div className="inv-form-grid">
@@ -396,6 +423,38 @@ export default function AdminCommerce({ tab, embedded = false }) {
                       </label>
                     ))}
                   </div>
+                  <label>
+                    Foto del paquete
+                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || photoBusy}
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        setPhotoBusy(true);
+                        setError("");
+                        try {
+                          edit("packages", i, "image", await preparePackagePhoto(file));
+                        } catch (err) {
+                          setError(err.message || "No se pudo preparar la foto.");
+                        } finally {
+                          setPhotoBusy(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  {photoBusy && <p role="status">Preparando foto…</p>}
+                  {p.image && (
+                    <div>
+                      <img src={p.image} alt="Vista previa del paquete" style={{ width: "min(100%, 18rem)", height: "auto", borderRadius: "0.5rem" }} />
+                      <button type="button" disabled={busy || photoBusy}
+                        onClick={() => edit("packages", i, "image", "")}>Quitar foto</button>
+                    </div>
+                  )}
+                  <label>
+                    Texto de la foto
+                    <input maxLength={180} value={p.imageCaption || ""}
+                      onChange={(e) => edit("packages", i, "imageCaption", e.target.value)} />
+                  </label>
                   <label>
                     Contenido y descripción
                     <textarea
@@ -484,7 +543,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                       }
                     />
                   </label>
-                  <button className="inv-primary-button" disabled={busy}>
+                  <button className="inv-primary-button" disabled={busy || photoBusy}>
                     <Save size={14} />
                     Guardar paquete
                   </button>
