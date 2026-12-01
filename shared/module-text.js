@@ -89,6 +89,7 @@ export const moduleText = {
     "6": "Ingresar",
     "7": "Carrito"
   },
+  "Contacto y redes": {"0":"","1":"","2":"","3":"","4":"","5":"","6":""},
   "Pie de página": {
     "0": "Nenufares en",
     "1": "el Jardín",

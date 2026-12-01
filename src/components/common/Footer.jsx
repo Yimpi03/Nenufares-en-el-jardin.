@@ -1,3 +1,4 @@
+import ContactLinks from "./ContactLinks";
 import { useModuleText } from "../../commerce/useModuleText";
 import {useStore} from '../../commerce/useStore';
 
@@ -37,8 +38,7 @@ const Footer = () => {
         <div className="footer-col-contact">
           <h4>{text("9")} </h4>
           <p>{store?.settings.sellerAddress||text("10")}</p>
-          <p>{store?.settings.contactPhone}</p>
-          <p>{store?.settings.contactEmail}</p>
+          <ContactLinks settings={store?.settings} />
         </div>
 
       </div>

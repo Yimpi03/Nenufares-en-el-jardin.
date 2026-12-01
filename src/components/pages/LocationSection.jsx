@@ -1,3 +1,4 @@
+import ContactLinks from "../common/ContactLinks";
 import { useModuleText } from "../../commerce/useModuleText";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, MapPin, Navigation, Truck } from "lucide-react";
@@ -62,8 +63,7 @@ export default function LocationSection() {
         </div>
         <div className="loc-info-block"><div className="loc-icon-wrap"><Navigation size={19}/></div><div className="loc-text-wrap">
           <span className="loc-label">{locationText("5")} </span>
-          {s?.contactEmail && <p><a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p>}
-          {s?.contactPhone && <p>{s.contactPhone}</p>}
+          <ContactLinks settings={s} />
         </div></div>
         <a href={MAPS_OFFICIAL} target="_blank" rel="noopener noreferrer" className="btn-google-maps">
           <Navigation size={17}/> {locationText("6")} 
