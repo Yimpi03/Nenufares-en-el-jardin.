@@ -106,6 +106,7 @@ function App() {
       
       <CartDrawer 
         userSession={userSession}
+        productsData={productsData}
         isOpen={isCartOpen} 
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}
