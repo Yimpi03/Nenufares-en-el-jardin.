@@ -139,6 +139,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
       </aside>
 
       <dialog ref={dialog} className="cart-detail-dialog" aria-label="Detalles del producto" onClose={() => setSelectedId(null)}>
+        <div className="cart-detail-panel">
         <form method="dialog"><button className="cart-detail-close" aria-label="Cerrar detalles">×</button></form>
         {item && draft && (
           <div className="cart-detail-grid">
@@ -181,6 +182,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
             </div>
           </div>
         )}
+        </div>
       </dialog>
       <CheckoutModal 
         isOpen={isCheckoutOpen}
