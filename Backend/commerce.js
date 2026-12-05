@@ -522,14 +522,22 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
       await pool.query(
         `UPDATE store_settings
          SET datos=jsonb_set(
-           datos || $1::jsonb,
+           datos || $1::jsonb || jsonb_build_object(
+             'policyRevision',
+             COALESCE((datos->>'policyRevision')::integer,0) +
+             CASE WHEN
+               COALESCE(datos->>'contactPhone','') IS DISTINCT FROM $3::text
+               OR COALESCE(datos->>'contactEmail','') IS DISTINCT FROM $4::text
+               OR COALESCE(datos->>'sellerAddress','') IS DISTINCT FROM $5::text
+               THEN 1 ELSE 0 END
+           ),
            '{moduleText}',
            COALESCE(datos->'moduleText','{}'::jsonb)
              || jsonb_build_object('Contacto y redes',$2::jsonb)
          ) WHERE id=1`,
         [
           JSON.stringify({ contactPhone: phone, contactEmail: email, sellerAddress: address }),
-          JSON.stringify(socialText),
+          JSON.stringify(socialText), phone, email, address,
         ],
       );
       res.json({ success: true });
