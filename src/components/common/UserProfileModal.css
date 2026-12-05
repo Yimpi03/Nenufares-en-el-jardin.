@@ -369,3 +369,17 @@
   .addr-row-double { grid-template-columns: 1fr; }
   .profile-awaiting-row { flex-direction: column; align-items: flex-start; }
 }
+
+/* Override old global profile-modal sizing left over from the compact popup. */
+.profile-overlay .profile-modal-content {
+  max-height: calc(100dvh - 32px);
+  background: #fdfcf7;
+  border-radius: 20px;
+}
+@media (max-width: 540px) {
+  .profile-overlay .profile-modal-content {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
