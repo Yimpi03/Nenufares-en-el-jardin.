@@ -323,12 +323,23 @@ try {
   const reserve = await call("/reservations", {
     method: "POST",
     cookie: otherCookie,
-    body: { eventId: 2, tickets: 1, nombre: "Cliente" },
+    body: { eventId: 2, tickets: 3, nombre: "Cliente" },
   });
   check(reserve, 201);
   assert.equal(reserve.body.event.title, "Exhibición Anual de Koi");
   assert.equal(reserve.body.event.time, "09:00 - 18:00 hrs");
   assert.equal(reserve.body.event.kind, "EVENTO");
+  check(await call("/attendees", { cookie: otherCookie }), 403);
+  const beforeEntry = await call("/attendees", { cookie: c });
+  check(beforeEntry, 200);
+  const ticketRow = beforeEntry.body.find(r => r.id === reserve.body.id);
+  assert.equal(ticketRow.tickets.length, 3);
+  assert.equal(ticketRow.validCount + ticketRow.expiredCount, 3);
+  assert.equal(ticketRow.scannedCount, 0);
+  assert.ok(ticketRow.reservedAt);
+  assert.ok(ticketRow.purchasedAt); // Free registration is its purchase/registration time.
+  assert.equal(ticketRow.tickets[0].ordinal, 1);
+  assert.equal(JSON.stringify(ticketRow).includes("token_hash"), false);
   const mine = await call("/my-reservations", { cookie: otherCookie });
   check(mine, 200);
   const myReservation = mine.body.find(x => x.id === reserve.body.id);
@@ -380,15 +391,22 @@ try {
         ])
       ).rows[0].lugares,
     ),
-    1,
+    3,
   );
+  const afterEntry = await call("/attendees", { cookie: c });
+  check(afterEntry, 200);
+  const afterTicket = afterEntry.body.find(r => r.id === reserve.body.id);
+  assert.equal(afterTicket.scannedCount, 1);
+  assert.ok(afterTicket.tickets[0].scannedAt);
+  assert.equal(afterTicket.tickets[0].status, "Escaneado");
+  assert.equal(afterTicket.validCount + afterTicket.expiredCount, 2);
   // The account can recover the event name and its published time with new QR codes.
   const freeTickets = await call(`/reservations/${reserve.body.id}/tickets`, {
     method: "POST",
     cookie: otherCookie,
   });
   check(freeTickets, 200);
-  assert.equal(freeTickets.body.ticketIds.length, 0); // Already scanned
+  assert.equal(freeTickets.body.ticketIds.length, 2); // Only the unscanned tickets are reissued
   assert.equal(freeTickets.body.event.title, "Exhibición Anual de Koi");
   assert.equal(freeTickets.body.event.time, "09:00 - 18:00 hrs");
   const beforeHide = (await call("/my-reservations", { cookie: otherCookie })).body;
@@ -414,6 +432,10 @@ try {
   assert.equal(pr.body.event.title, "Taller de Diseño de Estanques en Teya");
   assert.equal(pr.body.event.time, "10:00 - 14:00 hrs");
   assert.equal(pr.body.event.kind, "TALLER");
+  const pendingBooking = (await call("/attendees", { cookie: c })).body.find(r => r.id === pr.body.id);
+  assert.equal(pendingBooking.purchasedAt, null);
+  assert.equal(pendingBooking.pendingCount, 1);
+  assert.equal(pendingBooking.tickets[0].status, "Pendiente de pago");
   check(
     await call(`/reservations/${pr.body.id}/tickets`, {
       method: "POST",
@@ -621,12 +643,20 @@ try {
     200,
   );
   // Paid tickets are issued only after the verified webhook confirms payment.
+  const approvedBooking = (await call("/attendees", { cookie: c })).body.find(r => r.id === pr.body.id);
+  assert.ok(approvedBooking.purchasedAt);
+  assert.equal(approvedBooking.paymentDateEstimated, false);
+  assert.equal(approvedBooking.notIssuedCount, 1);
+  assert.equal(approvedBooking.tickets[0].status, "Sin generar");
   const paidTickets = await call("/reservations/" + pr.body.id + "/tickets", {
     method: "POST",
     cookie: otherCookie,
   });
   check(paidTickets, 200);
   assert.equal(paidTickets.body.ticketIds.length, 1);
+  const newlyIssued = (await call("/attendees", { cookie: c })).body.find(r => r.id === pr.body.id);
+  assert.equal(newlyIssued.validCount + newlyIssued.expiredCount, 1);
+  assert.equal(newlyIssued.notIssuedCount, 0);
   check(
     await call("/admin/tickets/consume", {
       method: "POST",
@@ -635,6 +665,10 @@ try {
     }),
     200,
   );
+  const scannedBooking = (await call("/attendees", { cookie: c })).body.find(r => r.id === pr.body.id);
+  assert.equal(scannedBooking.scannedCount, 1);
+  assert.equal(scannedBooking.tickets[0].status, "Escaneado");
+  assert.ok(scannedBooking.tickets[0].scannedAt);
   for (let i = 0; i < 10; i++)
     check(
       await call("/login", {
