@@ -434,7 +434,7 @@ app.get(
         const status = scannedAt ? "Escaneado" :
           !isConfirmed ? "Pendiente de pago" :
           !ticket ? "Sin generar" :
-          r.evento_finalizado ? "Vencido" : "Vigente";
+          r.evento_finalizado ? "Evento finalizado (sin escanear)" : "Vigente";
         return { ordinal, status, scannedAt };
       });
       const tally = (status) => tickets.filter(t => t.status === status).length;
@@ -460,7 +460,7 @@ app.get(
         tickets,
         scannedCount: tally("Escaneado"),
         validCount: tally("Vigente"),
-        expiredCount: tally("Vencido"),
+        finishedCount: tally("Evento finalizado (sin escanear)"),
         notIssuedCount: tally("Sin generar"),
         pendingCount: tally("Pendiente de pago"),
       };
