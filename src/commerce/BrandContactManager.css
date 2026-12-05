@@ -58,3 +58,33 @@
 .brand-manager button:focus-visible,.brand-manager a:focus-visible,.brand-manager label:focus-visible {outline:3px solid #b9aa67;outline-offset:3px}
 @media(max-width:850px){.bc-contact-fields,.bc-network-grid,.bc-logo-workspace{grid-template-columns:1fr}}
 @media(max-width:520px){.brand-manager{padding:8px}.bc-panel{padding:17px}.bc-actions .bc-primary{flex:1 1 100%}.bc-logo-workspace{gap:16px}}
+
+/* Mismo domicilio comercial guardado en Políticas y contacto. */
+.bc-business-address {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8de;
+  background: #f7f9f2;
+  padding: 16px;
+}
+.bc-business-address textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid #d1dfd0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: .87rem;
+  color: #214832;
+  background: #fff;
+  line-height: 1.5;
+  resize: vertical;
+}
+.bc-business-address textarea:focus-visible {
+  outline: 3px solid #b8d6b4;
+  outline-offset: 2px;
+}
