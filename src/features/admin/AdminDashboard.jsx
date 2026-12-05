@@ -7,6 +7,7 @@ import {
   Users,
   Truck,
   LogOut,
+  FileText,
 } from "lucide-react";
 import InventoryWorkspace from "./InventoryWorkspace";
 import AdminEvents from "./AdminEvents";
@@ -97,7 +98,7 @@ const AdminDashboard = ({
             className={`admin-nav-btn ${activeTab === "textos" ? "active" : ""}`}
             onClick={() => setActiveTab("textos")}
           >
-            Textos por módulo
+            <FileText size={18} /> Editor de contenido
           </button>
           <button className={`admin-nav-btn ${activeTab === "contacto" ? "active" : ""}`}
             onClick={() => setActiveTab("contacto")}>
