@@ -125,8 +125,9 @@ app.post(
     const legalSettings = (
       await pool.query("SELECT datos FROM store_settings WHERE id=1")
     ).rows[0]?.datos || {};
-    if (req.body.acceptedTerms !== true ||
-        req.body.policyVersion !== effectivePolicyVersion(legalSettings))
+    if (req.body.acceptedTerms !== true)
+      fail("Acepta los términos y el aviso de privacidad vigentes.");
+    if (req.body.policyVersion !== effectivePolicyVersion(legalSettings))
       fail("Las políticas cambiaron. Revisa y acepta la versión actual.", 409);
     const h = await bcrypt.hash(password, 12);
     const q = await pool.query(
