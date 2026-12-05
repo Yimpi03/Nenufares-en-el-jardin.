@@ -45,28 +45,94 @@ function assemblePdf(jpegImages) {
   return new Blob(parts, { type: "application/pdf" });
 }
 
-async function ticketPdfImages(images) {
+// Use the same complete ticket layout for PDF and PNG downloads.
+function wrapText(ctx, text, maxWidth, maxLines = 3) {
+  const words = String(text || "").trim().split(/\\s+/);
+  const lines = [];
+  let line = "";
+  for (const word of words) {
+    const trial = line ? line + " " + word : word;
+    if (ctx.measureText(trial).width <= maxWidth) {
+      line = trial;
+    } else {
+      if (line) lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    let last = kept[maxLines - 1];
+    while (ctx.measureText(last + "…").width > maxWidth && last.length) last = last.slice(0, -1);
+    kept[maxLines - 1] = last + "…";
+    return kept;
+  }
+  return lines;
+}
+async function ticketCanvas(src, index, total, event = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 900;
+  canvas.height = 1274;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No se pudo preparar el boleto.");
+  ctx.fillStyle = "#fffdf8";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#143d34";
+  ctx.fillRect(0, 0, canvas.width, 175);
+  ctx.fillStyle = "#f3d28e";
+  ctx.font = "bold 43px Georgia, serif";
+  ctx.fillText("Nenúfares en el Jardín", 46, 78);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "24px sans-serif";
+  ctx.fillText("BOLETO DE RESERVACIÓN", 47, 125);
+  ctx.fillStyle = "#7d8d66";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText(event.kind === "TALLER" ? "TALLER" : "EVENTO", 48, 224);
+  const title = event.title || "Nombre del evento no disponible";
+  ctx.fillStyle = "#183d33";
+  ctx.font = "bold 35px Georgia, serif";
+  let titleLines = wrapText(ctx, title, 805, 3);
+  if (titleLines.length > 2) {
+    ctx.font = "bold 30px Georgia, serif";
+    titleLines = wrapText(ctx, title, 805, 3);
+  }
+  titleLines.forEach((line, n) => ctx.fillText(line, 47, 274 + n * 43));
+  ctx.fillStyle = "#7a876f";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("HORARIO DEL EVENTO", 48, 448);
+  ctx.fillStyle = "#163d30";
+  ctx.font = "bold 30px sans-serif";
+  const timeLines = wrapText(ctx, event.time || "Horario por confirmar", 805, 2);
+  timeLines.forEach((line, n) => ctx.fillText(line, 48, 492 + n * 38));
+  if (event.date) {
+    ctx.fillStyle = "#758570";
+    ctx.font = "22px sans-serif";
+    ctx.fillText("Fecha: " + String(event.date).slice(0, 90), 48, 592);
+  }
+  ctx.fillStyle = "#d2dbcb";
+  ctx.fillRect(48, 626, 804, 2);
+  ctx.fillStyle = "#183d33";
+  ctx.font = "bold 26px sans-serif";
+  ctx.fillText(`Entrada ${index + 1} de ${total}`, 48, 684);
+  const img = new Image();
+  img.src = src;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+  ctx.drawImage(img, 216, 698, 468, 468);
+  ctx.fillStyle = "#65736b";
+  ctx.font = "20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("Presenta este QR para ingresar al evento o taller.", 450, 1204);
+  ctx.fillText("Entrada personal y de un solo uso.", 450, 1236);
+  return canvas;
+}
+async function ticketPdfImages(images, event) {
   const results = [];
   for (let i = 0; i < images.length; i++) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 900;
-    canvas.height = 1274;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fffdf8"; ctx.fillRect(0, 0, 900, 1274);
-    ctx.fillStyle = "#143d34"; ctx.fillRect(0, 0, 900, 180);
-    ctx.fillStyle = "#f3d28e"; ctx.font = "bold 43px sans-serif";
-    ctx.fillText("Nenufares en el Jardin", 45, 83);
-    ctx.fillStyle = "#ffffff"; ctx.font = "28px sans-serif"; ctx.fillText("Entrada de evento", 45, 130);
-    ctx.fillStyle = "#164136"; ctx.font = "bold 30px sans-serif";
-    ctx.fillText(`Entrada ${i + 1} de ${images.length}`, 45, 265);
-    const image = new Image();
-    image.src = images[i];
-    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
-    ctx.drawImage(image, 105, 320, 690, 690);
-    ctx.fillStyle = "#555f59"; ctx.font = "24px sans-serif";
-    ctx.fillText("Presenta el codigo QR en la entrada del evento.", 45, 1100);
-    ctx.fillText("Cada codigo es personal y de un solo uso.", 45, 1140);
-    const base64 = canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
+    const canvas = await ticketCanvas(images[i], i, images.length, event);
+    const base64 = canvas.toDataURL("image/jpeg", 0.92).split(",")[1];
     const binary = atob(base64);
     const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
     results.push({ bytes, width: canvas.width, height: canvas.height });
@@ -83,10 +149,14 @@ function downloadBlob(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-export default function Tickets({ tokens = [] }) {
+export default function Tickets({ tokens = [], event = null }) {
   const [images, setImages] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const info = event || {};
+  const eventTitle = info.title || "Nombre del evento no disponible";
+  const eventTime = info.time || "Horario por confirmar";
+
   useEffect(() => {
     let live = true;
     setImages([]);
@@ -95,22 +165,50 @@ export default function Tickets({ tokens = [] }) {
       .catch(() => { if (live) setError("No se pudieron generar los códigos QR."); });
     return () => { live = false; };
   }, [tokens]);
+
   const savePdf = async () => {
     setBusy(true);
     setError("");
-    try { downloadBlob(assemblePdf(await ticketPdfImages(images)), "entradas-nenufares.pdf"); }
-    catch { setError("No se pudo descargar el PDF. Puedes guardar cada QR en PNG."); }
-    finally { setBusy(false); }
+    try {
+      downloadBlob(assemblePdf(await ticketPdfImages(images, info)), "entradas-nenufares.pdf");
+    } catch {
+      setError("No se pudo descargar el PDF. Puedes guardar cada boleto en PNG.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const saveImage = async (src, index) => {
+    setBusy(true);
+    setError("");
+    try {
+      const canvas = await ticketCanvas(src, index, images.length, info);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("No se pudo generar la imagen.");
+      downloadBlob(blob, `entrada-nenufares-${index + 1}.png`);
+    } catch {
+      setError("No se pudo descargar la imagen del boleto.");
+    } finally {
+      setBusy(false);
+    }
   };
   return <div className="nj-tickets-download">
     {images.length > 0 && <button type="button" disabled={busy} className="nj-ticket-pdf" onClick={savePdf}>
-      {busy ? "Preparando PDF…" : "Descargar todas las entradas en PDF"}
+      {busy ? "Preparando boleto…" : "Descargar todas las entradas en PDF"}
     </button>}
     {error && <p role="alert" className="commerce-error">{error}</p>}
     <div className="nj-ticket-cards">
-      {images.map((src,i) => <div key={tokens[i]} className="ticket-card">
-        <img src={src} alt={`QR de entrada ${i+1}`} />
-        <a href={src} download={`entrada-${i+1}.png`}>Descargar imagen PNG {i+1}</a>
+      {images.map((src, i) => <div key={tokens[i]} className="ticket-card">
+        <div className="nj-ticket-details">
+          <span className="nj-ticket-kind">{info.kind === "TALLER" ? "Taller" : "Evento"}</span>
+          <h3>{eventTitle}</h3>
+          <p><strong>Horario:</strong> {eventTime}</p>
+          {info.date && <p><strong>Fecha:</strong> {info.date}</p>}
+          <span>Entrada {i + 1} de {images.length}</span>
+        </div>
+        <img src={src} alt={`QR para ${eventTitle}, entrada ${i + 1}`} />
+        <button type="button" className="nj-ticket-save-png" disabled={busy} onClick={() => saveImage(src, i)}>
+          Descargar boleto PNG {i + 1}
+        </button>
         <details><summary>Código para lector manual</summary><code>{tokens[i]}</code></details>
       </div>)}
     </div>
