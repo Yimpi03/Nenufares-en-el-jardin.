@@ -292,6 +292,7 @@ const supplier = (r) => ({
   email: r.email || "",
   category: r.categoria || "",
   address: r.direccion || "",
+  image: r.imagen_logo || "",
 });
 async function catalog(db = pool) {
   const [p, e] = await Promise.all([
@@ -382,7 +383,7 @@ app.get(
   "/api/public-suppliers",
   wrap(async (req, res) => {
     const q = await pool.query(
-      "SELECT id,nombre AS name,categoria AS category FROM proveedores ORDER BY id"
+      "SELECT id,nombre AS name,categoria AS category,COALESCE(imagen_logo,'') AS image FROM proveedores ORDER BY id"
     );
     res.json(q.rows.map(r => ({ id: Number(r.id), name: r.name, category: r.category || "" })));
   }),
@@ -518,8 +519,12 @@ app.put(
           );
         } else {
           if (!text(x.name, 150)) fail("Nombre del proveedor inválido.");
+          const logo = x.image || "";
+          if (typeof logo !== "string" || logo.length > 360000 ||
+              (logo && !/^data:image\/(?:webp|png|jpeg);base64,[a-zA-Z0-9+/]+={0,2}$/.test(logo)))
+            fail("Imagen de distribuidor no válida. Sube JPG, PNG o WebP de hasta 250 KB optimizados.");
           await db.query(
-            `INSERT INTO proveedores(id,nombre,persona_contacto,telefono,email,categoria,direccion) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO UPDATE SET nombre=EXCLUDED.nombre,persona_contacto=EXCLUDED.persona_contacto,telefono=EXCLUDED.telefono,email=EXCLUDED.email,categoria=EXCLUDED.categoria,direccion=EXCLUDED.direccion`,
+            `INSERT INTO proveedores(id,nombre,persona_contacto,telefono,email,categoria,direccion,imagen_logo) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET nombre=EXCLUDED.nombre,persona_contacto=EXCLUDED.persona_contacto,telefono=EXCLUDED.telefono,email=EXCLUDED.email,categoria=EXCLUDED.categoria,direccion=EXCLUDED.direccion,imagen_logo=EXCLUDED.imagen_logo`,
             [
               x.id,
               x.name,
@@ -528,6 +533,7 @@ app.put(
               x.email || "",
               x.category || "",
               x.address || "",
+              logo,
             ],
           );
         }
