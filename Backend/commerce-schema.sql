@@ -32,3 +32,17 @@ ALTER TABLE reservas ADD COLUMN IF NOT EXISTS oculto_cliente BOOLEAN NOT NULL DE
 
 -- Imagen del distribuidor almacenada de forma persistente en PostgreSQL, no en disco efímero de Render.
 ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS imagen_logo TEXT;
+
+
+-- Conserva la primera confirmación de pago del boleto, diferente de la fecha
+-- de creación de la reservación. Idempotente en cada reinicio de Render.
+ALTER TABLE reservas ADD COLUMN IF NOT EXISTS pago_confirmado_en TIMESTAMPTZ;
+-- Para pagos anteriores al cambio, la última actualización del comprobante
+-- es la mejor fecha disponible (no necesariamente el instante de compra).
+UPDATE reservas AS r
+SET pago_confirmado_en = pr.actualizado_en
+FROM payment_receipts AS pr
+WHERE r.payment_id = pr.payment_id
+  AND r.estado = 'confirmada'
+  AND pr.estado = 'approved'
+  AND r.pago_confirmado_en IS NULL;
