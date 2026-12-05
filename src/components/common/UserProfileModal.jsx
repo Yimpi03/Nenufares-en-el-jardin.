@@ -3,7 +3,7 @@ import { api } from '../../api';
 import Tickets from '../../commerce/Tickets';
 import {
   X, MapPin, Package, Truck, CheckCircle2, Circle, Ticket,
-  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle
+  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle, Trash2
 } from 'lucide-react';
 import './UserProfileModal.css';
 
@@ -40,6 +40,7 @@ export default function UserProfileModal({
   const [notice, setNotice] = useState('');
   const [ticketsByReservation, setTicketsByReservation] = useState({});
   const [expandedReservation, setExpandedReservation] = useState(null);
+  const [reservationFilter, setReservationFilter] = useState('activas');
 
   const refreshData = useCallback(async () => {
     const [o, a, r] = await Promise.all([
@@ -133,6 +134,37 @@ export default function UserProfileModal({
     setExpandedReservation(reservation.id);
   });
 
+  const hideOrder = (order) => {
+    if (order.status !== 'Entregado') return;
+    if (!window.confirm('¿Eliminar el pedido #' + order.id + ' de tu lista? Dejarás de verlo en tu cuenta. El negocio conservará el registro de compra.')) return;
+    run(async () => {
+      await api('/my-orders/' + order.id + '/hide', { method: 'POST' });
+      await refreshData();
+      setNotice('Pedido eliminado de tu lista.');
+    });
+  };
+
+  const hideReservation = (reservation) => {
+    const completed = Boolean(reservation.finalizado);
+    const warning = completed
+      ? '¿Eliminar esta reservación de tu lista? El negocio conservará el comprobante y el registro de accesos.'
+      : 'Este evento todavía no ha finalizado. Si eliminas esta reservación de tu lista, dejarás de encontrar sus boletos QR en tu cuenta, pero seguirán siendo válidos. ¿Quieres continuar?';
+    if (!window.confirm(warning)) return;
+    run(async () => {
+      await api('/my-reservations/' + reservation.id + '/hide', { method: 'POST' });
+      setExpandedReservation(null);
+      setTicketsByReservation(prev => {
+        const next = { ...prev };
+        delete next[reservation.id];
+        return next;
+      });
+      await refreshData();
+      setNotice('Reservación eliminada de tu lista.');
+    });
+  };
+
+  const shownReservations = reservations.filter(r => reservationFilter === 'finalizadas' ? Boolean(r.finalizado) : !r.finalizado);
+
   const tabs = [
     { id: 'orders', label: 'Mis pedidos', Icon: Package },
     { id: 'address', label: 'Mis direcciones', Icon: MapPin },
@@ -212,6 +244,11 @@ export default function UserProfileModal({
                           })}
                         </div>
                       </div>}
+                  {order.status === 'Entregado' && !order.shippingCancelled && <div className="profile-remove-row">
+                    <button type="button" disabled={busy} className="profile-remove-btn" onClick={() => hideOrder(order)}>
+                      <Trash2 size={15}/> Eliminar de mis pedidos
+                    </button>
+                  </div>}
                 </article>;
               })}
             </div>
@@ -230,9 +267,14 @@ export default function UserProfileModal({
               <h2>Mis reservaciones</h2>
               <p>Consulta tus eventos o talleres y guarda los boletos QR.</p>
             </div>
+            <div className="profile-history-filters" aria-label="Filtrar reservaciones">
+              <button type="button" className={reservationFilter === 'activas' ? 'selected' : ''} aria-pressed={reservationFilter === 'activas'} onClick={() => setReservationFilter('activas')}>Activas</button>
+              <button type="button" className={reservationFilter === 'finalizadas' ? 'selected' : ''} aria-pressed={reservationFilter === 'finalizadas'} onClick={() => setReservationFilter('finalizadas')}>Eventos finalizados</button>
+            </div>
             {!loading && reservations.length === 0 && <p className="profile-empty">Todavía no tienes reservaciones de eventos o talleres.</p>}
+            {!loading && reservations.length > 0 && shownReservations.length === 0 && <p className="profile-empty">No hay reservaciones en esta categoría.</p>}
             <div className="profile-reservations-list">
-              {reservations.map(r => {
+              {shownReservations.map(r => {
                 const confirmed = r.estado === 'confirmada';
                 const ticket = ticketsByReservation[r.id];
                 const shown = expandedReservation === r.id && ticket;
@@ -240,7 +282,7 @@ export default function UserProfileModal({
                 return <article key={r.id} className="profile-reservation-card">
                   <div className="profile-reservation-top">
                     <span className="profile-event-kind">{r.tipo === 'TALLER' ? 'Taller' : 'Evento'}</span>
-                    <span className={'profile-reservation-badge' + (confirmed ? ' confirmed' : '')}>{confirmed ? 'Confirmada' : 'Por confirmar'}</span>
+                    <span className={'profile-reservation-badge' + (r.finalizado ? ' finished' : confirmed ? ' confirmed' : '')}>{r.finalizado ? 'Evento finalizado' : confirmed ? 'Confirmada' : 'Por confirmar'}</span>
                   </div>
                   <h3>{r.titulo}</h3>
                   <div className="profile-reservation-info">
@@ -256,6 +298,11 @@ export default function UserProfileModal({
                   </div> : <div className="profile-reservation-actions">
                     {Number(r.total) > 0 ? <button type="button" disabled={busy} onClick={() => pay('reservation', r.id)}>Completar pago de la reservación</button> : <span>Esperando confirmación del evento.</span>}
                   </div>}
+                  <div className="profile-remove-row">
+                    <button type="button" disabled={busy} className="profile-remove-btn" onClick={() => hideReservation(r)}>
+                      <Trash2 size={15}/> Eliminar de mis reservaciones
+                    </button>
+                  </div>
                   {shown && <div className="profile-tickets-view">
                     <Tickets tokens={ticket.tokens} event={ticket.event || { title: r.titulo, time: r.horario, date: r.fecha, kind: r.tipo }} />
                   </div>}
