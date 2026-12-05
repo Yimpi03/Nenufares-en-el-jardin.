@@ -959,11 +959,18 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
             data,
             target,
           ]);
-        } else
+        } else {
+          // Prefer the real approval time returned by the verified payment
+          // provider; when absent, record our first confirmed webhook receipt.
+          const approvedAt = p.status === "approved" &&
+            Number.isFinite(Date.parse(p.date_approved || ""))
+              ? new Date(p.date_approved).toISOString()
+              : null;
           await db.query(
-            "UPDATE reservas SET estado=$1,payment_id=$2 WHERE id=$3",
-            [p.status === "approved" ? "confirmada" : "pendiente", id, target],
+            "UPDATE reservas SET estado=$1,payment_id=$2,pago_confirmado_en=CASE WHEN $1='confirmada' THEN COALESCE(pago_confirmado_en,$4::timestamptz,NOW()) ELSE pago_confirmado_en END WHERE id=$3",
+            [p.status === "approved" ? "confirmada" : "pendiente", id, target, approvedAt],
           );
+        }
       });
       res.json({ success: true });
     }),

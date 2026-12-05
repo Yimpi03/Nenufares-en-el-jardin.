@@ -1,7 +1,35 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import { api } from "../../api";
 import { downloadWorkbook } from "./download-workbook";
+import "./AdminAttendees.css";
+const dateInCampeche = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("es-MX", {
+    timeZone: "America/Merida",
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(date);
+};
+
+const ticketLabels = [
+  ["Escaneado", "scannedCount"],
+  ["Vigente", "validCount"],
+  ["Evento finalizado (sin escanear)", "finishedCount"],
+  ["Sin generar", "notIssuedCount"],
+  ["Pendiente de pago", "pendingCount"],
+];
+
+const classForStatus = (status) => ({
+  "Escaneado": "scanned",
+  "Vigente": "valid",
+  "Evento finalizado (sin escanear)": "expired",
+  "Sin generar": "unissued",
+  "Pendiente de pago": "pending",
+}[status] || "neutral");
+
 export default function AdminAttendees({ eventsData = [] }) {
   const [rows, setRows] = useState([]),
     [eventId, setEventId] = useState(""),
@@ -19,18 +47,18 @@ export default function AdminAttendees({ eventsData = [] }) {
   useEffect(() => {
     eventRef.current = eventId;
   }, [eventId]);
+  const refreshAttendees = useCallback(async () => {
+    const data = await api("/attendees");
+    setRows(Array.isArray(data) ? data : []);
+  }, []);
   useEffect(() => {
     let live = true;
-    api("/attendees")
-      .then((r) => {
-        if (live) setRows(r);
-      })
-      .catch((e) => {
-        if (live) setError(e.message);
-      });
-    return () => {
-      live = false;
-    };
+    const load = () => api("/attendees")
+      .then((data) => { if (live) setRows(Array.isArray(data) ? data : []); })
+      .catch((e) => { if (live) setError(e.message); });
+    load();
+    window.addEventListener("focus", load);
+    return () => { live = false; window.removeEventListener("focus", load); };
   }, []);
   const stop = () => {
     if (frame.current) cancelAnimationFrame(frame.current);
@@ -62,6 +90,9 @@ export default function AdminAttendees({ eventsData = [] }) {
         `Entrada ${r.ordinal} registrada: ${r.name} · ${r.event}. El QR ya no se puede reutilizar.`,
       );
       setToken("");
+      // Actualiza los estados inmediatamente después de registrar el QR.
+      try { await refreshAttendees(); }
+      catch { setError("La entrada se registró, pero no se pudo actualizar la tabla. Usa Actualizar lista."); }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -127,17 +158,35 @@ export default function AdminAttendees({ eventsData = [] }) {
       stop();
     }
   };
-  const confirmedAttendees = rows.filter(
-    (row) => row.status === "confirmada" && (!eventId || String(row.eventId) === eventId),
+  const visibleAttendees = rows.filter(
+    (row) => !eventId || String(row.eventId) === eventId,
   );
   const exportAttendees = () => {
-    downloadWorkbook("asistentes-nenufares", [
-      "Reservación", "Cliente", "Correo", "Teléfono", "Evento", "Fecha del evento",
-      "Lugares reservados", "Pago",
-    ], confirmedAttendees.map((row) => [
-      row.id, row.name, row.email, row.phone, row.eventTitle, row.date,
-      row.places, row.totalPaid,
+    // Una fila por entrada física; cada QR puede haberse usado en un momento diferente.
+    const lines = visibleAttendees.flatMap((row) => (row.tickets || []).map(ticket => [
+      row.id,
+      ticket.ordinal,
+      row.name,
+      row.email,
+      row.phone,
+      row.eventTitle,
+      row.date,
+      dateInCampeche(row.reservedAt),
+      dateInCampeche(row.purchasedAt),
+      row.paymentDateEstimated ? "Fecha aproximada del comprobante" :
+        row.purchasedAt ? "Fecha confirmada" : "Sin confirmar",
+      row.status === "confirmada" ? "Confirmado" : "Pendiente",
+      ticket.status,
+      dateInCampeche(ticket.scannedAt),
+      row.places,
+      row.totalPaid,
     ]));
+    downloadWorkbook("asistentes-nenufares", [
+      "Reservación", "Boleto número", "Cliente", "Correo", "Teléfono", "Evento",
+      "Fecha del evento", "Fecha de reservación", "Fecha de compra/pago",
+      "Referencia de fecha", "Estado del pago", "Estado del QR",
+      "Fecha de escaneo", "Lugares reservados", "Pago",
+    ], lines);
   };
   return (
     <section className="commerce-panel">
@@ -161,10 +210,15 @@ export default function AdminAttendees({ eventsData = [] }) {
           ))}
         </select>
       </label>
-      <button type="button" disabled={!confirmedAttendees.length} onClick={exportAttendees}>
-        Descargar asistentes en Excel
-      </button>
-      <p>El Excel incluye las reservas confirmadas del evento seleccionado o de todos si no seleccionas uno.</p>
+      <div className="nj-attendees-actions">
+        <button type="button" onClick={() => refreshAttendees().catch(e => setError(e.message))}>
+          Actualizar lista
+        </button>
+        <button type="button" disabled={!visibleAttendees.length} onClick={exportAttendees}>
+          Descargar asistentes en Excel
+        </button>
+      </div>
+      <p>El Excel incluye una fila por boleto, con su fecha de compra o registro, estado del QR y fecha de escaneo. También incluye reservaciones pendientes, identificadas como tales.</p>
       {camera ? (
         <>
           <video ref={video} playsInline muted />
@@ -206,28 +260,66 @@ export default function AdminAttendees({ eventsData = [] }) {
           {message}
         </p>
       )}
-      <table>
-        <thead>
-          <tr>
-            <th>Asistente</th>
-            <th>Correo</th>
-            <th>Evento</th>
-            <th>Lugares</th>
-            <th>Pago</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td>{r.name}</td>
-              <td>{r.email}</td>
-              <td>{r.eventTitle}</td>
-              <td>{r.places}</td>
-              <td>{r.totalPaid}</td>
+      <div className="nj-attendees-table-wrap">
+        <table className="nj-attendees-table">
+          <thead>
+            <tr>
+              <th>Asistente</th>
+              <th>Correo</th>
+              <th>Evento</th>
+              <th>Compra / registro</th>
+              <th>Lugares</th>
+              <th>Estado de boletos QR</th>
+              <th>Pago</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {visibleAttendees.map((r) => (
+              <tr key={r.id}>
+                <td>{r.name}</td>
+                <td>{r.email}</td>
+                <td>{r.eventTitle}</td>
+                <td>
+                  <time dateTime={r.purchasedAt || r.reservedAt}>
+                    {dateInCampeche(r.purchasedAt || r.reservedAt)}
+                  </time>
+                  <small className="nj-attendees-date-note">
+                    {r.purchasedAt
+                      ? r.paymentDateEstimated ? "Referencia del comprobante" : "Compra confirmada / registro gratuito"
+                      : "Reservación sin pago confirmado"}
+                  </small>
+                </td>
+                <td>{r.places}</td>
+                <td>
+                  <div className="nj-attendees-badges">
+                    {ticketLabels.filter(([, key]) => Number(r[key]) > 0).map(([label, key]) => (
+                      <span key={key} className={`nj-qr-status nj-qr-status--${classForStatus(label)}`}>
+                        {r[key]} {label.toLowerCase()}
+                      </span>
+                    ))}
+                  </div>
+                  <details className="nj-qr-details">
+                    <summary>Ver estado de cada boleto</summary>
+                    <ol>
+                      {(r.tickets || []).map(ticket => (
+                        <li key={ticket.ordinal}>
+                          <strong>#{ticket.ordinal}</strong>
+                          <span className={`nj-qr-status nj-qr-status--${classForStatus(ticket.status)}`}>
+                            {ticket.status}
+                          </span>
+                          {ticket.scannedAt && <small>Escaneado: {dateInCampeche(ticket.scannedAt)}</small>}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                </td>
+                <td>{r.totalPaid}</td>
+              </tr>
+            ))}
+            {visibleAttendees.length === 0 && <tr><td colSpan={7}>No hay reservaciones para este evento.</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

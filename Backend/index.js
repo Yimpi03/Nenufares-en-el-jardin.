@@ -403,11 +403,42 @@ app.get(
   "/api/attendees",
   admin,
   wrap(async (req, res) => {
-    const q = await pool.query(
-      "SELECT r.*,e.titulo,e.datos FROM reservas r JOIN eventos e ON e.id=r.evento_id ORDER BY e.inicio,r.creado_en",
-    );
-    res.json(
-      q.rows.map((r) => ({
+    // A reservation can hold multiple independent, single-use QR codes.
+    // Keep ticket ordinals and scan timestamps separate; never expose hashes.
+    const q = await pool.query(`
+      SELECT r.*, e.titulo, e.datos,
+        CASE WHEN e.fin IS NOT NULL THEN e.fin <= NOW()
+          ELSE (e.inicio AT TIME ZONE 'America/Merida')::date
+            < (NOW() AT TIME ZONE 'America/Merida')::date
+        END AS evento_finalizado,
+        pr.actualizado_en AS comprobante_actualizado_en,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'ordinal', t.ordinal, 'scannedAt', t.usado_en
+          ) ORDER BY t.ordinal)
+          FROM entradas t WHERE t.reserva_id = r.id
+        ), '[]'::json) AS entradas_qr
+      FROM reservas r
+      JOIN eventos e ON e.id = r.evento_id
+      LEFT JOIN payment_receipts pr ON pr.payment_id = r.payment_id
+      ORDER BY e.inicio, r.creado_en
+    `);
+    res.json(q.rows.map((r) => {
+      const isConfirmed = r.estado === "confirmada";
+      const isFree = Number(r.total) === 0;
+      const issued = new Map((r.entradas_qr || []).map(t => [Number(t.ordinal), t]));
+      const tickets = Array.from({ length: Number(r.lugares) }, (_, index) => {
+        const ordinal = index + 1;
+        const ticket = issued.get(ordinal);
+        const scannedAt = ticket?.scannedAt || null;
+        const status = scannedAt ? "Escaneado" :
+          !isConfirmed ? "Pendiente de pago" :
+          !ticket ? "Sin generar" :
+          r.evento_finalizado ? "Evento finalizado (sin escanear)" : "Vigente";
+        return { ordinal, status, scannedAt };
+      });
+      const tally = (status) => tickets.filter(t => t.status === status).length;
+      return {
         id: r.id,
         name: r.nombre,
         email: r.email,
@@ -415,11 +446,25 @@ app.get(
         eventId: r.evento_id,
         status: r.estado,
         eventTitle: r.titulo,
-        date: r.datos.date || `${r.datos.day} ${r.datos.month} ${r.datos.year}`,
+        date: r.datos?.date || [r.datos?.day, r.datos?.month, r.datos?.year].filter(Boolean).join(" "),
         places: r.lugares,
-        totalPaid: `$${r.total} MXN · ${Number(r.total) === 0 ? "gratuito" : r.estado}`,
-      })),
-    );
+        totalPaid: `${r.total} MXN · ${isFree ? "gratuito" : r.estado}`,
+        reservedAt: r.creado_en,
+        // On paid bookings the receipt may be the only available historic evidence.
+        // The reservation date is always supplied separately; never mislabel it as payment.
+        purchasedAt: isFree ? r.creado_en :
+          isConfirmed ? (r.pago_confirmado_en || r.comprobante_actualizado_en || null) : null,
+        paymentDateEstimated: !isFree && isConfirmed &&
+          !r.pago_confirmado_en && Boolean(r.comprobante_actualizado_en),
+        eventFinished: Boolean(r.evento_finalizado),
+        tickets,
+        scannedCount: tally("Escaneado"),
+        validCount: tally("Vigente"),
+        finishedCount: tally("Evento finalizado (sin escanear)"),
+        notIssuedCount: tally("Sin generar"),
+        pendingCount: tally("Pendiente de pago"),
+      };
+    }));
   }),
 );
 // Changes are explicit diffs, so a stale administrator view cannot erase new rows.

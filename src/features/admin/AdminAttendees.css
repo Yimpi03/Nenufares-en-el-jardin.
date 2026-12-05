@@ -227,3 +227,73 @@
   color: #889995;
   font-style: italic;
 }
+
+/* Control de entradas: fechas y estados por código QR sin exponer tokens. */
+.nj-attendees-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+.nj-attendees-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 22px;
+  border: 1px solid #e1e8db;
+  border-radius: 13px;
+  background: #fffefa;
+}
+.nj-attendees-table { width: 100%; min-width: 1060px; border-collapse: collapse; }
+.nj-attendees-table th {
+  text-align: left;
+  padding: 15px 13px;
+  color: #5e7862;
+  background: #eff3e9;
+  font-size: .73rem;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.nj-attendees-table td {
+  border-top: 1px solid #e6eae0;
+  padding: 15px 13px;
+  vertical-align: top;
+  color: #385442;
+  font-size: .84rem;
+  line-height: 1.5;
+}
+.nj-attendees-date-note { display: block; margin-top: 4px; color: #7c8b7d; font-size: .72rem; }
+.nj-attendees-badges { display: flex; gap: 5px; flex-wrap: wrap; max-width: 350px; }
+.nj-qr-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: .73rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #ebefe7;
+  color: #586d58;
+}
+.nj-qr-status--scanned { background: #e3edfa; color: #315d8d; }
+.nj-qr-status--valid { background: #e0f2e4; color: #22663e; }
+.nj-qr-status--expired { background: #f8e8e2; color: #9e4940; }
+.nj-qr-status--unissued { background: #f0f0e9; color: #667268; }
+.nj-qr-status--pending { background: #fff1d9; color: #826222; }
+.nj-qr-details { margin-top: 10px; }
+.nj-qr-details summary {
+  color: #2f6349;
+  font-size: .77rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.nj-qr-details ol { list-style: none; padding: 6px 0 0; margin: 0; }
+.nj-qr-details li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 6px 0;
+}
+.nj-qr-details li + li { border-top: 1px dashed #e0e8dc; }
+.nj-qr-details li small { flex-basis: 100%; margin-left: 24px; color: #667d70; }
