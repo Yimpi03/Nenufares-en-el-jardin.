@@ -47,7 +47,7 @@ function assemblePdf(jpegImages) {
 
 // Use the same complete ticket layout for PDF and PNG downloads.
 function wrapText(ctx, text, maxWidth, maxLines = 3) {
-  const words = String(text || "").trim().split(/\\s+/);
+  const words = String(text || "").trim().split(/\s+/);
   const lines = [];
   let line = "";
   for (const word of words) {
