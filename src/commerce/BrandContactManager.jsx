@@ -23,6 +23,9 @@ export default function BrandContactManager() {
   const [ready, setReady] = useState(false);
   const [defaults, setDefaults] = useState({});
   const [draft, setDraft] = useState({});
+  const [businessOriginal, setBusinessOriginal] = useState({ contactPhone: "", contactEmail: "", sellerAddress: "" });
+  const [businessDraft, setBusinessDraft] = useState({ contactPhone: "", contactEmail: "", sellerAddress: "" });
+  const [legacyContactOverrides, setLegacyContactOverrides] = useState(false);
   const [opened, setOpened] = useState({});
   const [logoOriginal, setLogoOriginal] = useState({ mode: "original", image: "" });
   const [logoDraft, setLogoDraft] = useState({ mode: "original", image: "" });
@@ -38,10 +41,21 @@ export default function BrandContactManager() {
     let alive = true;
     api("/admin/commerce").then(data => {
       if (!alive) return;
-      const links = normalizeLinks(data.settings?.moduleText?.["Contacto y redes"] || {});
+      const previousLinks = normalizeLinks(data.settings?.moduleText?.["Contacto y redes"] || {});
+      const links = Object.fromEntries(Object.entries(previousLinks).filter(([key]) => key !== "0" && key !== "1"));
+      // Preserva como valor inicial lo que el cliente veía si existían
+      // enlaces antiguos de contacto; los nuevos cambios usan un solo registro.
+      const business = {
+        contactPhone: previousLinks["0"] || data.settings?.contactPhone || "",
+        contactEmail: previousLinks["1"] || data.settings?.contactEmail || "",
+        sellerAddress: data.settings?.sellerAddress || "",
+      };
       const logo = brandView(data.settings);
       setDefaults(links);
       setDraft(links);
+      setBusinessOriginal(business);
+      setBusinessDraft(business);
+      setLegacyContactOverrides(Boolean(previousLinks["0"] || previousLinks["1"]));
       setOpened(Object.fromEntries(socialNetworks.map(p => [p.index, Boolean(links[p.index])])));
       setLogoOriginal(logo);
       setLogoDraft(logo);
@@ -51,11 +65,16 @@ export default function BrandContactManager() {
   }, []);
 
   const currentLinks = useMemo(() => normalizeLinks(draft), [draft]);
-  const linksDirty = JSON.stringify(currentLinks) !== JSON.stringify(normalizeLinks(defaults));
+  const businessDirty = ["contactPhone", "contactEmail", "sellerAddress"]
+    .some(key => businessDraft[key]?.trim() !== businessOriginal[key]?.trim());
+  const linksDirty = legacyContactOverrides || businessDirty ||
+    JSON.stringify(currentLinks) !== JSON.stringify(normalizeLinks(defaults));
   const logoDirty = logoDraft.mode !== logoOriginal.mode ||
     (logoDraft.mode === "custom" && logoDraft.image !== logoOriginal.image);
   const invalid = socialNetworks.filter(p => currentLinks[p.index] && !publicContactHref(currentLinks[p.index], p.index));
-  const contactInvalid = phoneAndMail.filter(p => currentLinks[p.index] && !publicContactHref(currentLinks[p.index], p.index));
+  const contactValue = index => index === 0 ? businessDraft.contactPhone : businessDraft.contactEmail;
+  const contactInvalid = phoneAndMail.filter(p => contactValue(p.index)?.trim() &&
+    !publicContactHref(contactValue(p.index), p.index));
 
   useEffect(() => {
     if (!linksDirty && !logoDirty) return;
@@ -65,7 +84,9 @@ export default function BrandContactManager() {
   }, [linksDirty, logoDirty]);
 
   const setLink = (index, value) => {
-    setDraft(previous => ({ ...previous, [index]: value }));
+    if (index === 0 || index === 1)
+      setBusinessDraft(previous => ({ ...previous, [index === 0 ? "contactPhone" : "contactEmail"]: value }));
+    else setDraft(previous => ({ ...previous, [index]: value }));
     setNotice("");
     setError("");
   };
@@ -84,12 +105,20 @@ export default function BrandContactManager() {
     setError("");
     setNotice("");
     try {
-      await api("/admin/module-text", {
-        method: "PUT", body: { module: "Contacto y redes", texts: currentLinks },
+      const contact = {
+        contactPhone: businessDraft.contactPhone.trim(),
+        contactEmail: businessDraft.contactEmail.trim(),
+        sellerAddress: businessDraft.sellerAddress.trim(),
+      };
+      await api("/admin/contact-profile", {
+        method: "PUT", body: { ...contact, socials: currentLinks },
       });
       setDefaults(currentLinks);
+      setBusinessOriginal(contact);
+      setBusinessDraft(contact);
+      setLegacyContactOverrides(false);
       updated();
-      setNotice("Los enlaces quedaron guardados. Las redes añadidas se mostrarán al público y las quitadas dejarán de aparecer.");
+      setNotice("Contacto, dirección y redes guardados. La información también está actualizada en Políticas y contacto.");
     } catch (e) {
       setError(e.message || "No fue posible guardar los enlaces.");
     } finally {
@@ -137,7 +166,7 @@ export default function BrandContactManager() {
 
   if (!ready) return <section className="brand-manager"><p role={error ? "alert" : "status"}>{error || "Cargando redes y logotipo…"}</p></section>;
   const linkInput = (p) => {
-    const value = draft[p.index] || "";
+    const value = p.index < 2 ? contactValue(p.index) || "" : draft[p.index] || "";
     const href = publicContactHref(value, p.index);
     return <div className="bc-link-input" key={p.index}>
       <label htmlFor={"brand-contact-" + p.index} className="bc-field-heading">
@@ -167,7 +196,7 @@ export default function BrandContactManager() {
     <header className="bc-header">
       <span>PERSONALIZACIÓN DE LA TIENDA</span>
       <h1>Contacto, redes y logotipo</h1>
-      <p>Añade tus redes sociales y cambia la identidad del vivero desde aquí. Los enlaces llevan directamente a las páginas del negocio y solo aparecen cuando están configurados.</p>
+      <p>Aquí encontrarás el teléfono, correo y domicilio que ya registraste en Políticas y contacto, además de los enlaces a tus redes y el logotipo. Todo se actualiza sin duplicar información.</p>
     </header>
 
     <div className="bc-panel">
@@ -179,11 +208,21 @@ export default function BrandContactManager() {
         <Link2 size={26} aria-hidden="true"/>
       </div>
       <form onSubmit={saveLinks}>
-        <h3 className="bc-group-heading">Información de contacto</h3>
+        <h3 className="bc-group-heading">Información comercial guardada</h3>
         <div className="bc-contact-fields">
           {phoneAndMail.map(linkInput)}
         </div>
-        <p className="bc-hint">Si estos campos quedan vacíos, se usa el teléfono o correo establecido en Inventario del Vivero → Políticas y contacto.</p>
+        <label className="bc-business-address" htmlFor="bc-business-address">
+          <span className="bc-field-heading"><strong>Dirección del negocio</strong></span>
+          <textarea id="bc-business-address" rows={2} maxLength={2000}
+            value={businessDraft.sellerAddress}
+            placeholder="La dirección que ya registraste en Políticas y contacto"
+            onChange={event => {
+              setBusinessDraft(previous => ({ ...previous, sellerAddress: event.target.value }));
+              setNotice("");
+            }}/>
+        </label>
+        <p className="bc-hint">Estos datos son los mismos que aparecen en Inventario del Vivero → Políticas y contacto. Al guardarlos aquí también se actualizarán allí; no necesitas volver a capturarlos.</p>
         <h3 className="bc-group-heading">Redes sociales visibles al público</h3>
         <div className="bc-network-grid">
           {socialNetworks.map(p => {
@@ -203,9 +242,9 @@ export default function BrandContactManager() {
         {error && <p className="bc-error" role="alert">{error}</p>}
         {notice && <p className="bc-success" role="status"><Check size={17}/>{notice}</p>}
         <div className="bc-actions">
-          <small>{linksDirty ? "Hay cambios pendientes en las redes." : "Los enlaces están guardados."}</small>
+          <small>{linksDirty ? "Hay cambios pendientes de guardar." : "El contacto y las redes están guardados."}</small>
           <button type="submit" className="bc-primary" disabled={!linksDirty || busyLinks || invalid.length > 0 || contactInvalid.length > 0}>
-            <Save size={17}/>{busyLinks ? "Guardando…" : "Guardar contacto y redes"}
+            <Save size={17}/>{busyLinks ? "Guardando…" : "Guardar contacto, dirección y redes"}
           </button>
         </div>
       </form>
