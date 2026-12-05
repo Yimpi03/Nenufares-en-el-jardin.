@@ -1,4 +1,5 @@
 import { moduleText } from "../shared/module-text.js";
+import { publicContactHref } from "../shared/contact-links.js";
 import process from "node:process";
 import { Buffer } from "node:buffer";
 import {
@@ -472,11 +473,46 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         if (!Object.hasOwn(defaults, key) || typeof value !== "string" || value.length > 500) {
           fail("Revisa los textos. Cada campo admite hasta 500 caracteres.");
         }
+        if (module === "Contacto y redes" && value.trim() &&
+            !publicContactHref(value.trim(), Number(key))) {
+          fail("El enlace o dato de contacto no es válido para esta red social.");
+        }
         if (value.trim() && value.trim() !== defaults[key]) overrides[key] = value.trim();
       }
       await pool.query(
         "UPDATE store_settings SET datos = jsonb_set(datos, '{moduleText}', COALESCE(datos->'moduleText', '{}'::jsonb) || jsonb_build_object($1::text, $2::jsonb)) WHERE id=1",
         [module, JSON.stringify(overrides)],
+      );
+      res.json({ success: true });
+    }),
+  );
+  // Logo principal administrable. Almacenar en JSONB evita perderlo en
+  // el sistema de archivos temporal de Render. La versión original no se toca.
+  app.put(
+    "/api/admin/brand-logo",
+    admin,
+    wrap(async (req, res) => {
+      const { mode, image = "" } = req.body || {};
+      if (!["original", "custom", "hidden"].includes(mode))
+        fail("Selecciona un modo válido para el logotipo.");
+      if (mode !== "custom" && image !== "")
+        fail("No envíes una imagen si deseas restaurar u ocultar el logotipo.");
+      if (mode === "custom") {
+        if (typeof image !== "string" || image.length > 290000 ||
+            !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))
+          fail("Sube una imagen JPG, PNG o WebP optimizada de tamaño permitido.");
+        const split = image.indexOf(",");
+        const mime = image.slice(11, image.indexOf(";"));
+        const bytes = Buffer.from(image.slice(split + 1), "base64");
+        if (!bytes.length || bytes.length > 220000 ||
+          (mime === "png" && !bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
+          (mime === "jpeg" && !(bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)) ||
+          (mime === "webp" && !(bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP")))
+          fail("El logotipo no contiene una imagen válida.");
+      }
+      await pool.query(
+        "UPDATE store_settings SET datos=datos || jsonb_build_object('brandLogoMode',$1::text,'brandLogo',$2::text) WHERE id=1",
+        [mode, mode === "custom" ? image : ""],
       );
       res.json({ success: true });
     }),
