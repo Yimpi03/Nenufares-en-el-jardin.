@@ -22,7 +22,6 @@ import './App.css';
 import './commerce/commerce.css';
 import './design.css';
 import Policies, {PolicyLink} from './commerce/Policies';
-import CustomerPurchases from './commerce/CustomerPurchases';
 
 function App() {
   const { store } = useStore();
@@ -103,7 +102,6 @@ function App() {
       
       <PromoSection onAddToCart={handleAddToCart} />
       <LocationSection />
-      <CustomerPurchases user={userSession}/>
       <Footer />
       <div className="commerce-footer"><PolicyLink/></div>
       

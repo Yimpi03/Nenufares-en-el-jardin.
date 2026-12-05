@@ -642,7 +642,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
       res.json(
         (
           await pool.query(
-            "SELECT r.id,r.lugares,r.total,r.estado,e.titulo,e.inicio,(SELECT COUNT(*) FROM entradas t WHERE t.reserva_id=r.id AND t.usado_en IS NOT NULL) AS usados FROM reservas r JOIN eventos e ON e.id=r.evento_id WHERE r.usuario_id=$1 ORDER BY r.creado_en DESC",
+            "SELECT r.id,r.lugares,r.total,r.estado,e.titulo,e.inicio,e.tipo,e.datos->>'time' AS horario,e.datos->>'date' AS fecha,(SELECT COUNT(*) FROM entradas t WHERE t.reserva_id=r.id AND t.usado_en IS NOT NULL) AS usados FROM reservas r JOIN eventos e ON e.id=r.evento_id WHERE r.usuario_id=$1 ORDER BY r.creado_en DESC",
             [req.user.id],
           )
         ).rows,

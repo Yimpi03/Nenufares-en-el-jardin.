@@ -336,6 +336,30 @@ app.get(
     res.json(await orders(req.user.role === "admin" ? null : req.user.id)),
   ),
 );
+
+app.post(
+  "/api/admin/orders/:id/cancel-shipment",
+  admin,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1)
+      fail("Pedido inválido.");
+    // Cancel only the shipment inside this shop. This does not issue a refund
+    // or cancel transportation already dispatched by an external carrier.
+    const result = await pool.query(
+      "UPDATE pedidos SET datos=jsonb_set(datos,'{shippingCancelled}','true'::jsonb,true) WHERE id=$1 AND datos->>'paymentStatus'='approved' AND estado NOT IN ('cancelado','entregado') AND COALESCE((datos->>'shippingCancelled')::boolean,false)=false RETURNING id",
+      [id],
+    );
+    if (!result.rowCount)
+      fail("El envío no se puede cancelar desde este panel. Comprueba el estado del pedido.", 409);
+    await pool.query(
+      "INSERT INTO commerce_audit(actor,accion,referencia) VALUES($1,$2,$3)",
+      [req.user.id, "envio_cancelado", String(id)],
+    );
+    res.json({ success: true });
+  }),
+);
+
 // Public directory: only names and categories; never expose private contact information.
 app.get(
   "/api/public-suppliers",
@@ -413,6 +437,8 @@ app.put(
             [x.id],
           );
           if (!old.rowCount) fail("Pedido no encontrado.", 404);
+          if (old.rows[0].datos?.shippingCancelled && status !== old.rows[0].estado)
+            fail("El envío está cancelado. Contacta al cliente antes de modificar el pedido.");
           if (
             status === "cancelado" &&
             old.rows[0].datos?.paymentStatus === "approved"

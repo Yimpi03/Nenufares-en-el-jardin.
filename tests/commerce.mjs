@@ -293,6 +293,11 @@ try {
   assert.equal(reserve.body.event.title, "Exhibición Anual de Koi");
   assert.equal(reserve.body.event.time, "09:00 - 18:00 hrs");
   assert.equal(reserve.body.event.kind, "EVENTO");
+  const mine = await call("/my-reservations", { cookie: otherCookie });
+  check(mine, 200);
+  const myReservation = mine.body.find(x => x.id === reserve.body.id);
+  assert.equal(myReservation.horario, "09:00 - 18:00 hrs");
+  assert.equal(myReservation.tipo, "EVENTO");
   const token = reserve.body.ticketIds[0];
   assert.match(token, /^[a-f0-9]{64}$/);
   assert.notEqual(
@@ -448,6 +453,41 @@ try {
     (x) => x.id === created.body.id,
   );
   assert.equal(o.paymentStatus, "approved");
+  // Clients cannot cancel shipping; the admin can mark it canceled without refunding.
+  check(
+    await call("/admin/orders/" + created.body.id + "/cancel-shipment", {
+      method: "POST",
+      cookie: otherCookie,
+    }),
+    403,
+  );
+  check(
+    await call("/admin/orders/" + created.body.id + "/cancel-shipment", {
+      method: "POST",
+      cookie: c,
+    }),
+    200,
+  );
+  check(
+    await call("/admin/orders/" + created.body.id + "/cancel-shipment", {
+      method: "POST",
+      cookie: c,
+    }),
+    409,
+  );
+  const canceledShipment = (await call("/orders", { cookie: otherCookie })).body.find(
+    x => x.id === created.body.id,
+  );
+  assert.equal(canceledShipment.shippingCancelled, true);
+  assert.equal(canceledShipment.paymentStatus, "approved");
+  check(
+    await call("/manage/orders", {
+      method: "PUT",
+      cookie: c,
+      body: { upserts: [{ id: created.body.id, status: "Entregado" }] },
+    }),
+    400,
+  );
   async function notify(value) {
     payment = value;
     const identifier = String(value.id),
