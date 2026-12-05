@@ -139,6 +139,41 @@ try {
   publicStore = (await call("/store")).body;
   assert.deepEqual(publicStore.settings.moduleText["Contacto y redes"], {});
 
+  // Legacy contact overrides and existing commercial details are unified
+  // in one write while keeping other store settings and the logo untouched.
+  check(await call("/admin/module-text", {
+    method: "PUT", cookie: c,
+    body: { module: "Contacto y redes", texts: { "0": "9991234567", "1": "anterior@example.com", "2": fb } },
+  }), 200);
+  const settingsBefore = (await call("/store")).body.settings;
+  const profile = {
+    contactPhone: "+52 999 123 4567",
+    contactEmail: "nuevo-contacto@example.com",
+    sellerAddress: "Calle del Vivero 10, Campeche, México",
+    socials: { "2": fb, "4": "+52 999 123 4567" },
+  };
+  check(await call("/admin/contact-profile", {
+    method: "PUT", cookie: otherCookie, body: profile,
+  }), 403);
+  check(await call("/admin/contact-profile", {
+    method: "PUT", cookie: c,
+    body: { ...profile, socials: { "2": "https://facebook.com.evil.example/falso" } },
+  }), 400);
+  check(await call("/admin/contact-profile", {
+    method: "PUT", cookie: c,
+    body: { ...profile, contactEmail: "sin-correo-valido" },
+  }), 400);
+  check(await call("/admin/contact-profile", {
+    method: "PUT", cookie: c, body: profile,
+  }), 200);
+  const settingsAfter = (await call("/store")).body.settings;
+  assert.equal(settingsAfter.contactPhone, profile.contactPhone);
+  assert.equal(settingsAfter.contactEmail, profile.contactEmail);
+  assert.equal(settingsAfter.sellerAddress, profile.sellerAddress);
+  assert.deepEqual(settingsAfter.moduleText["Contacto y redes"], profile.socials);
+  assert.equal(settingsAfter.sellerName, settingsBefore.sellerName);
+  assert.equal(settingsAfter.brandLogoMode, settingsBefore.brandLogoMode);
+
   // The main imagotype can be uploaded, hidden and restored independently of
   // store information, with administrator permissions and image signatures.
   const mainLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/H6sAAAAASUVORK5CYII=";
