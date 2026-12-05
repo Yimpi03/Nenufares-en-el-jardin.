@@ -147,7 +147,9 @@ export default function ModuleTextEditor({ contactOnly = false, onNavigate }) {
       ...all.flatMap(field => [field.label, moduleText[module]?.[field.key] || ""])]
       .some(value => value.toLocaleLowerCase("es").includes(query));
   });
-  const matchingFields = !query ? fields : fields.filter(field =>
+  const matchesSelectedModule = query && [selected, editorModules[selected]?.description || ""]
+    .some(value => value.toLocaleLowerCase("es").includes(query));
+  const matchingFields = !query || matchesSelectedModule ? fields : fields.filter(field =>
     [field.label, defaults[field.key] || "", field.group].some(v => v.toLocaleLowerCase("es").includes(query)));
   const visibleGroups = [...new Set(matchingFields.map(field => field.group))];
   const config = editorModules[selected];
