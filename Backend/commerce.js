@@ -488,6 +488,47 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
   );
   // Logo principal administrable. Almacenar en JSONB evita perderlo en
   // el sistema de archivos temporal de Render. La versión original no se toca.
+  // Única fuente para teléfono, correo, domicilio y redes del vivero.
+  // Reutiliza store_settings existente, sin migraciones ni duplicar datos.
+  app.put(
+    "/api/admin/contact-profile",
+    admin,
+    wrap(async (req, res) => {
+      const { contactPhone, contactEmail, sellerAddress, socials } = req.body || {};
+      if (![contactPhone, contactEmail, sellerAddress].every(v => typeof v === "string" && v.length <= 2000) ||
+          !socials || typeof socials !== "object" || Array.isArray(socials))
+        fail("Datos comerciales no válidos.");
+      const phone = contactPhone.trim(), email = contactEmail.trim(), address = sellerAddress.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email))
+        fail("Escribe un correo comercial válido.");
+      if (phone && !publicContactHref(phone, 0))
+        fail("Escribe un teléfono comercial con 7 a 15 dígitos, con código de país si corresponde.");
+      const socialText = {};
+      for (const [key, value] of Object.entries(socials)) {
+        if (!["2", "3", "4", "5", "6", "7"].includes(key) ||
+            typeof value !== "string" || value.length > 500 ||
+            (value.trim() && !publicContactHref(value.trim(), Number(key))))
+          fail("Revisa la dirección de la red social o el número de WhatsApp.");
+        if (value.trim()) socialText[key] = value.trim();
+      }
+      // El reemplazo de "Contacto y redes" limpia las antiguas copias
+      // de teléfono y correo y conserva intactos los demás módulos.
+      await pool.query(
+        `UPDATE store_settings
+         SET datos=jsonb_set(
+           datos || $1::jsonb,
+           '{moduleText}',
+           COALESCE(datos->'moduleText','{}'::jsonb)
+             || jsonb_build_object('Contacto y redes',$2::jsonb)
+         ) WHERE id=1`,
+        [
+          JSON.stringify({ contactPhone: phone, contactEmail: email, sellerAddress: address }),
+          JSON.stringify(socialText),
+        ],
+      );
+      res.json({ success: true });
+    }),
+  );
   app.put(
     "/api/admin/brand-logo",
     admin,
