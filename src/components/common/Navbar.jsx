@@ -1,6 +1,6 @@
 import { useModuleText } from "../../commerce/useModuleText";
 import { useState, useEffect, useRef } from 'react';
-import { ShoppingBag, User, Menu, X, Sprout } from 'lucide-react';
+import { ShoppingBag, User, Menu, X } from 'lucide-react';
 import AuthModal from './AuthModal';
 import UserProfileModal from './UserProfileModal';
 import './Navbar.css';
@@ -26,7 +26,7 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
   return (
     <>
       <nav className="navbar">
-        <a className="logo atelier-wordmark" href="#" aria-label="Nenúfares en el Jardín, inicio"><span className="atelier-brand-icon"><Sprout size={26} strokeWidth={1.3}/></span><span className="atelier-brand-name">{text("0")} <small>{text("1")} </small></span></a>
+        <a className="logo atelier-wordmark nj-official-logo" href="#" aria-label="Nenúfares en el Jardín, inicio"><img src="/logo-nenufares-oficial.svg" alt="Nenúfares en el Jardín" className="nj-official-logo-image" width="716" height="273" decoding="async" /></a>
         
         <ul id="store-navigation" className={`nav-links ${menuOpen?'is-mobile-open':''}`} onClick={()=>setMenuOpen(false)}>
           <li><a href="#productos">{text("2")} </a></li>
