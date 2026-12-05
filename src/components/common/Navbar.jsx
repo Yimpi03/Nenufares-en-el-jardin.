@@ -16,6 +16,12 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   useEffect(()=>{const open=()=>setIsAuthOpen(true);window.addEventListener('nenufares:auth-required',open);return()=>window.removeEventListener('nenufares:auth-required',open);},[]);
+  const [profileTab, setProfileTab] = useState('orders');
+  useEffect(() => {
+    const open = (event) => { setProfileTab(event.detail?.tab === 'reservations' ? 'reservations' : 'orders'); setIsProfileOpen(true); };
+    window.addEventListener('nenufares:open-account', open);
+    return () => window.removeEventListener('nenufares:open-account', open);
+  }, []);
   // Recibe el correo y el rol ('admin' o 'client') desde el modal de Auth
   const handleLoginSuccess = async () => { await onSessionChange(); };
 
@@ -44,7 +50,7 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
         <div className="navbar-actions"><button className="atelier-menu-toggle" aria-label={menuOpen?'Cerrar menú':'Abrir menú'} aria-expanded={menuOpen} aria-controls="store-navigation" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button>
           {/* Si hay una sesión activa de cliente, muestra su nombre y abre el perfil */}
           {userSession ? (
-            <div className="user-logged-box" onClick={() => setIsProfileOpen(true)} title="Ver mi perfil y pedidos">
+            <div className="user-logged-box" onClick={() => { setProfileTab('orders'); setIsProfileOpen(true); }} title="Ver mis pedidos y reservaciones">
               <User size={16} />
               <span className="user-email-text">{userSession.email.split('@')[0]}</span>
             </div>
@@ -79,6 +85,7 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
           userEmail={userSession.email}
           userName={userSession.email.split('@')[0]}
           onLogout={handleLogout}
+          initialTab={profileTab}
         />
       )}
     </>
