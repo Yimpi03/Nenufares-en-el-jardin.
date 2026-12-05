@@ -385,7 +385,7 @@ app.get(
     const q = await pool.query(
       "SELECT id,nombre AS name,categoria AS category,COALESCE(imagen_logo,'') AS image FROM proveedores ORDER BY id"
     );
-    res.json(q.rows.map(r => ({ id: Number(r.id), name: r.name, category: r.category || "" })));
+    res.json(q.rows.map(r => ({ id: Number(r.id), name: r.name, category: r.category || "", image: r.image || "" })));
   }),
 );
 app.get(
