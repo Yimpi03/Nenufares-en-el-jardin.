@@ -180,7 +180,7 @@ export default function UserProfileModal({
             {!loading && paidOrders.length === 0 && <p className="profile-empty">Todavía no hay pedidos con pago confirmado.</p>}
             <div className="orders-list">
               {paidOrders.map(order => {
-                const canceled = isCanceled(order.status);
+                const canceled = isCanceled(order.status) || order.shippingCancelled === true;
                 const step = getProgress(order.status);
                 const items = Array.isArray(order.items) ? order.items : [];
                 return <article className="order-card" key={order.id}>
@@ -188,7 +188,7 @@ export default function UserProfileModal({
                     <div><h3>Pedido #{order.id}</h3><span className="order-date">{order.date || prettyDate(order.purchasedAt)}</span></div>
                     <span className={'order-status-badge ' + (canceled ? 'status-cancelled' : 'status-' + step)}>
                       {canceled ? <AlertCircle size={16}/> : step === 2 ? <Truck size={16}/> : <CheckCircle2 size={16}/>}
-                      {canceled ? 'Cancelado' : progressSteps[step - 1] === 'Preparación' ? 'En preparación' : progressSteps[step - 1]}
+                      {canceled ? (order.shippingCancelled ? 'Envío cancelado' : 'Pedido cancelado') : progressSteps[step - 1] === 'Preparación' ? 'En preparación' : progressSteps[step - 1]}
                     </span>
                   </div>
                   <div className="profile-product-list">
@@ -197,7 +197,9 @@ export default function UserProfileModal({
                     </div>)}
                   </div>
                   {canceled
-                    ? <p className="profile-cancel-notice" role="status"><AlertCircle size={17}/> El administrador canceló este pedido. Su envío no continuará. Si ya estaba pagado, consulta directamente con el negocio el proceso de reembolso.</p>
+                    ? <p className="profile-cancel-notice" role="status"><AlertCircle size={17}/> {order.shippingCancelled
+                      ? 'El administrador canceló la gestión del envío en la tienda. Si el transportista ya recibió el paquete, contacta al negocio para confirmar su situación. Esta acción no realiza un reembolso.'
+                      : 'El administrador canceló este pedido. Su envío no continuará. Si ya estaba pagado, consulta con el negocio el proceso de reembolso.'}</p>
                     : <div className="tracking-section" aria-label={'Estado de entrega: ' + progressSteps[step - 1]}>
                         <div className="tracking-steps">
                           {progressSteps.map((label, index) => {
