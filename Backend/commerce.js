@@ -18,6 +18,20 @@ import {
   effectivePrice,
 } from "../shared/commerce.js";
 const digest = (s) => createHash("sha256").update(s).digest("hex");
+// The ticket displays the event information stored in PostgreSQL; never assume a start time.
+const eventTicketInfo = (row) => ({
+  title: row.titulo,
+  time: typeof row.datos?.time === "string" && row.datos.time.trim()
+    ? row.datos.time.trim()
+    : null,
+  date: typeof row.datos?.date === "string" && row.datos.date.trim()
+    ? row.datos.date.trim()
+    : [row.datos?.day, row.datos?.month, row.datos?.year].every(Boolean)
+      ? [row.datos.day, row.datos.month, row.datos.year].join(" ")
+      : null,
+  kind: row.tipo || "EVENTO",
+});
+
 const fail = (m, s = 400) => {
   throw Object.assign(new Error(m), { status: s });
 };
@@ -615,6 +629,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           ticketIds: tokens,
           total,
           paymentStatus: total === 0 ? "approved" : "pendiente",
+          event: eventTicketInfo(e),
         };
       });
       res.status(201).json(result);
@@ -638,7 +653,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
     "/api/reservations/:id/tickets",
     signedIn,
     wrap(async (req, res) => {
-      const tokens = await tx(async (db) => {
+      const result = await tx(async (db) => {
         const r = (
           await db.query(
             "SELECT * FROM reservas WHERE id=$1 AND usuario_id=$2 FOR UPDATE",
@@ -665,9 +680,18 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           );
           out.push(token);
         }
-        return out;
+        const eventRow = (
+          await db.query(
+            "SELECT titulo, tipo, datos FROM eventos WHERE id=$1",
+            [r.evento_id],
+          )
+        ).rows[0];
+        return {
+          ticketIds: out,
+          event: eventRow ? eventTicketInfo(eventRow) : null,
+        };
       });
-      res.json({ ticketIds: tokens });
+      res.json(result);
     }),
   );
   app.post(
