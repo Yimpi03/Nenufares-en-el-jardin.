@@ -584,11 +584,18 @@ try {
     }),
     200,
   );
+  // Paid tickets are issued only after the verified webhook confirms payment.
+  const paidTickets = await call("/reservations/" + pr.body.id + "/tickets", {
+    method: "POST",
+    cookie: otherCookie,
+  });
+  check(paidTickets, 200);
+  assert.equal(paidTickets.body.ticketIds.length, 1);
   check(
     await call("/admin/tickets/consume", {
       method: "POST",
       cookie: c,
-      body: { eventId: 1, token: pr.body.ticketIds[0] },
+      body: { eventId: 1, token: paidTickets.body.ticketIds[0] },
     }),
     200,
   );
