@@ -315,7 +315,7 @@ const states = {
 };
 async function orders(user) {
   const q = await pool.query(
-    `SELECT p.*,COALESCE((SELECT json_agg(json_build_object('id',d.producto_id,'title',d.titulo_producto,'quantity',d.cantidad,'price',d.precio_unitario)) FROM pedido_detalles d WHERE d.pedido_id=p.id),'[]'::json) AS items FROM pedidos p WHERE ($1::bigint IS NULL OR usuario_id=$1) ORDER BY p.id DESC`,
+    `SELECT p.*,COALESCE((SELECT json_agg(json_build_object('id',d.producto_id,'title',d.titulo_producto,'quantity',d.cantidad,'price',d.precio_unitario)) FROM pedido_detalles d WHERE d.pedido_id=p.id),'[]'::json) AS items FROM pedidos p WHERE ($1::bigint IS NULL OR (usuario_id=$1 AND NOT p.oculto_cliente)) ORDER BY p.id DESC`,
     [user],
   );
   return q.rows.map((r) => ({
@@ -335,6 +335,23 @@ app.get(
   wrap(async (req, res) =>
     res.json(await orders(req.user.role === "admin" ? null : req.user.id)),
   ),
+);
+
+// "Eliminar" en la cuenta solo oculta un pedido entregado al comprador.
+// El pedido y sus registros siguen visibles para el administrador.
+app.post(
+  "/api/my-orders/:id/hide",
+  signedIn,
+  wrap(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) fail("Pedido no válido.");
+    const result = await pool.query(
+      "UPDATE pedidos SET oculto_cliente=TRUE WHERE id=$1 AND usuario_id=$2 AND estado='entregado' AND oculto_cliente=FALSE RETURNING id",
+      [id, req.user.id],
+    );
+    if (!result.rowCount) fail("Solo puedes eliminar de tu lista pedidos entregados que aún estén visibles.", 409);
+    res.json({ success: true });
+  }),
 );
 
 app.post(
