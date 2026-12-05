@@ -833,3 +833,69 @@
   .profile-overlay .order-card,
   .profile-overlay .profile-reservation-card { transition: none; transform: none; }
 }
+
+
+/* History controls: discreet destructive-in-list action; no deletion of legal records. */
+.profile-overlay .profile-history-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 13px;
+  background: #eef3e9;
+  border: 1px solid #dde8d6;
+  align-self: flex-start;
+}
+.profile-overlay .profile-history-filters button {
+  padding: 10px 17px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  background: transparent;
+  color: #527059;
+  font-size: .88rem;
+  font-weight: 650;
+  transition: background-color .18s, color .18s;
+}
+.profile-overlay .profile-history-filters button.selected {
+  background: #1d5036;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(32, 70, 45, .12);
+}
+.profile-overlay .profile-reservation-badge.finished {
+  color: #5f675f;
+  background: #e9ede7;
+  border: 1px solid #d7ded5;
+}
+.profile-overlay .profile-remove-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e7ebdf;
+}
+.profile-overlay .profile-remove-btn {
+  border: 1px solid #e8d7d0;
+  background: #fff8f4;
+  color: #9e4a3f;
+  padding: 9px 13px;
+  border-radius: 9px;
+  font-size: .84rem;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background-color .17s, border-color .17s;
+}
+.profile-overlay .profile-remove-btn:hover:not(:disabled) {
+  background: #fcece7;
+  border-color: #dda99c;
+}
+.profile-overlay .profile-remove-btn:disabled { cursor: wait; opacity: .65; }
+@media (max-width: 540px) {
+  .profile-overlay .profile-history-filters { width: 100%; }
+  .profile-overlay .profile-history-filters button { flex: 1 1 130px; }
+  .profile-overlay .profile-remove-btn { width: 100%; justify-content: center; }
+}
