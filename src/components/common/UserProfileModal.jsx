@@ -147,8 +147,8 @@ export default function UserProfileModal({
 
       <header className="profile-page-header">
         <p className="profile-kicker">NENÚFARES EN EL JARDÍN</p>
-        <h1>Mi cuenta</h1>
-        <p className="profile-email-sub">{userName || userEmail} · {userEmail}</p>
+        <h1>Hola, {userName || userEmail?.split('@')[0] || 'cliente'}</h1>
+        <p className="profile-account-caption">Cuenta de cliente</p>
       </header>
 
       <div className="profile-layout">
