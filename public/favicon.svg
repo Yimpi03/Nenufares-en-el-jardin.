@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="17" fill="#24473b"/><g stroke="#e4e9d5" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="M32 47c-15-2-21-11-19-22 11 0 19 8 19 22Z"/><path d="M32 47c15-2 21-11 19-22-11 0-19 8-19 22Z"/><path d="M32 46c-11-10-11-22 0-32 11 10 11 22 0 32Z"/><path d="M18 50h28" stroke="#c5a36b"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nenúfares en el Jardín">
+  <rect width="64" height="64" rx="13" fill="#4a6442"/>
+  <g fill="#fff" fill-rule="evenodd" transform="translate(14.56 8) scale(0.11594) translate(-348 -293)">
+    <path d="M 356 297 L 352 301 L 348 309 L 348 320 L 351 326 L 371 346 L 390 370 L 407 397 L 422 427 L 422 431 L 409 470 L 403 497 L 398 529 L 395 573 L 396 617 L 400 657 L 404 675 L 412 690 L 421 699 L 428 703 L 440 706 L 454 705 L 470 697 L 478 689 L 487 672 L 491 651 L 494 621 L 494 548 L 490 513 L 485 486 L 468 428 L 482 399 L 496 376 L 514 352 L 522 344 L 547 376 L 562 401 L 574 425 L 589 465 L 598 500 L 605 550 L 606 599 L 602 647 L 598 673 L 596 678 L 596 691 L 600 699 L 611 706 L 622 706 L 630 702 L 635 696 L 638 687 L 643 657 L 647 619 L 648 568 L 643 513 L 633 466 L 620 426 L 599 381 L 576 344 L 558 321 L 534 297 L 523 293 L 515 294 L 509 297 L 485 321 L 465 347 L 447 377 L 445 378 L 418 337 L 386 301 L 381 297 L 371 293 L 362 294 Z M 444 504 L 446 504 L 448 507 L 453 556 L 453 607 L 448 656 L 446 658 L 443 657 L 441 647 L 437 601 L 438 544 L 442 508 Z"/>
+  </g>
+</svg>
