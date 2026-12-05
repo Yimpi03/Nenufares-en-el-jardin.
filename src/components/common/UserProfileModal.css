@@ -398,3 +398,438 @@
   font-weight: 500;
   letter-spacing: .01em;
 }
+
+
+/* ===========================================================
+   MI CUENTA · DISEÑO BOTÁNICO EDITORIAL
+   Aislado dentro del perfil para no modificar la tienda.
+   =========================================================== */
+.profile-overlay {
+  --account-forest: #183e30;
+  --account-forest-2: #2c6144;
+  --account-sage: #748e70;
+  --account-paper: #fffcf6;
+  --account-gold: #c3a573;
+  backdrop-filter: blur(9px);
+  background-color: rgba(12, 31, 25, .73);
+}
+.profile-overlay .profile-modal-content {
+  width: min(1370px, 100%);
+  background:
+    radial-gradient(circle at 96% 10%, rgba(217, 228, 199, .22), transparent 40%),
+    #fcfaf4;
+  border: 1px solid rgba(224, 225, 210, .85);
+  box-shadow: 0 40px 100px rgba(8, 33, 23, .35);
+  padding: clamp(20px, 2.8vw, 44px);
+  border-radius: 24px;
+  scrollbar-color: #c8d5c2 transparent;
+}
+.profile-overlay .profile-close-btn {
+  top: clamp(22px, 3.8vw, 66px);
+  right: clamp(21px, 4.2vw, 73px);
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 251, .9);
+  border-color: rgba(41, 82, 55, .16);
+  color: var(--account-forest);
+  box-shadow: 0 6px 18px rgba(18, 56, 37, .08);
+}
+.profile-overlay .profile-close-btn:hover {
+  background: #e9f1e5;
+  transform: rotate(90deg);
+  transition: transform .22s ease, background-color .22s ease;
+}
+
+/* Cabecera editorial cálida, con marca botánica delicada. */
+.profile-overlay .profile-page-header {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 198px;
+  margin-bottom: clamp(20px, 2.6vw, 36px);
+  padding: 30px clamp(27px, 4.2vw, 57px);
+  border-radius: 20px;
+  border: 1px solid #dfe6d8;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 88% 12%, rgba(204, 218, 182, .52), transparent 48%),
+    linear-gradient(115deg, #f0f3e8 0%, #f6f4e8 58%, #faf7ef 100%);
+  box-shadow: 0 10px 30px rgba(30, 63, 40, .045);
+}
+.profile-overlay .profile-page-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: clamp(180px, 25%, 290px);
+  height: 130%;
+  top: -8%;
+  right: 6%;
+  background: url('/nenufares-monograma-limpio.svg') center / contain no-repeat;
+  opacity: .105;
+  transform: rotate(-12deg);
+}
+.profile-overlay .profile-page-header::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: 450px;
+  height: 450px;
+  top: -340px;
+  right: -180px;
+  border: 1px solid rgba(91, 124, 85, .14);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgba(243, 245, 230, .48), 0 0 0 36px rgba(91, 124, 85, .08);
+}
+.profile-overlay .profile-kicker {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: .7rem;
+  letter-spacing: .20em;
+  font-weight: 750;
+  color: #647f5d;
+  margin-bottom: 15px;
+  position: relative;
+}
+.profile-overlay .profile-kicker::before {
+  content: '';
+  width: 25px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--account-gold);
+}
+.profile-overlay .profile-page-header h1 {
+  font: 500 clamp(2.15rem, 3.45vw, 3.3rem)/1.14 'Playfair Display', Georgia, serif;
+  letter-spacing: -.028em;
+  color: #16432f;
+  margin: 0 55px 0 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  position: relative;
+}
+.profile-overlay .profile-account-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(106, 141, 92, .26);
+  border-radius: 999px;
+  background: rgba(255, 255, 249, .65);
+  color: #526d4c;
+  font: 600 .78rem 'DM Sans', sans-serif;
+  letter-spacing: .035em;
+  padding: 9px 15px;
+  margin: 17px 0 0;
+}
+.profile-overlay .profile-account-caption::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8aaa80;
+  box-shadow: 0 0 0 3px rgba(132, 167, 120, .14);
+}
+
+/* Navegación compacta, con bordes orgánicos y jerarquía clara. */
+.profile-overlay .profile-layout {
+  grid-template-columns: minmax(218px, 260px) minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 46px);
+}
+.profile-overlay .profile-sidebar {
+  padding: 20px 15px;
+  gap: 18px;
+  border: 1px solid #e0e7d9;
+  background: linear-gradient(155deg, #f4f6ed, #f9f8f0);
+  box-shadow: 0 5px 22px rgba(28, 64, 39, .04);
+  border-radius: 19px;
+  align-self: start;
+}
+.profile-sidebar-kicker {
+  margin: 4px 12px 0;
+  color: #7d916f;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font: 700 .66rem 'DM Sans', sans-serif;
+}
+.profile-overlay .profile-tabs {
+  gap: 8px;
+}
+.profile-overlay .profile-tab-btn {
+  position: relative;
+  border-radius: 11px;
+  padding: 15px 16px;
+  font-size: .94rem;
+  font-weight: 600;
+  letter-spacing: -.012em;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.profile-overlay .profile-tab-btn svg {
+  flex: 0 0 auto;
+  stroke-width: 1.8;
+}
+.profile-overlay .profile-tab-btn:hover:not(.active) {
+  background: #e7eee2;
+  color: #1d5337;
+  transform: translateX(3px);
+}
+.profile-overlay .profile-tab-btn.active {
+  background: linear-gradient(125deg, #14462f, #286344);
+  box-shadow: 0 7px 22px rgba(21, 78, 48, .15);
+}
+.profile-overlay .profile-tab-btn.active::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d5bd87;
+  margin-left: auto;
+}
+.profile-overlay .btn-logout-header {
+  margin-top: 8px;
+  padding: 19px 16px 5px;
+  color: #617669;
+  font-size: .9rem;
+  border-color: #d8e2d4;
+}
+.profile-overlay .btn-logout-header:hover {
+  color: #9a443b;
+  background: rgba(250, 229, 225, .5);
+}
+
+/* Encabezados internos más claros y equilibrados. */
+.profile-overlay .profile-main { padding: 8px 0 26px; }
+.profile-overlay .profile-tab-pane { gap: 22px; }
+.profile-overlay .profile-pane-header {
+  position: relative;
+  border-bottom: 1px solid #e7ebdf;
+  padding-bottom: 21px;
+  margin-bottom: 1px;
+}
+.profile-overlay .profile-pane-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 58px;
+  height: 2px;
+  background: #bfa676;
+}
+.profile-overlay .profile-pane-header h2 {
+  color: #1e4b36;
+  font-size: clamp(1.85rem, 2.55vw, 2.45rem);
+  margin-bottom: 9px;
+  letter-spacing: -.02em;
+}
+.profile-overlay .profile-pane-header p {
+  color: #788878;
+  font-size: .92rem;
+}
+
+/* Tarjetas de pedidos: énfasis en productos y estados; sin importes. */
+.profile-overlay .orders-list,
+.profile-overlay .profile-reservations-list { gap: 21px; }
+.profile-overlay .order-card,
+.profile-overlay .profile-reservation-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e1e7da;
+  border-radius: 19px;
+  background: #fffefa;
+  padding: clamp(20px, 2.2vw, 30px);
+  box-shadow: 0 8px 28px rgba(29, 62, 42, .042);
+  transition: transform .20s ease, box-shadow .20s ease, border-color .20s ease;
+}
+.profile-overlay .order-card::before,
+.profile-overlay .profile-reservation-card::before {
+  content: '';
+  position: absolute;
+  height: 4px;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: linear-gradient(90deg, #bed1a4, #d5b779 52%, rgba(210, 183, 121, 0) 88%);
+}
+.profile-overlay .order-card:hover,
+.profile-overlay .profile-reservation-card:hover {
+  transform: translateY(-2px);
+  border-color: #cbd9c6;
+  box-shadow: 0 15px 34px rgba(21, 58, 39, .08);
+}
+.profile-overlay .order-card--cancelled::before {
+  background: linear-gradient(90deg, #bf7161, #ecd1c6 72%, transparent);
+}
+.profile-overlay .order-card-header h3,
+.profile-overlay .profile-reservation-card h3 {
+  color: #214b35;
+  font: 600 clamp(1.3rem, 2vw, 1.55rem)/1.2 'Playfair Display', Georgia, serif;
+  margin-bottom: 9px;
+}
+.profile-overlay .order-date {
+  color: #829281;
+  font-size: .84rem;
+}
+.profile-overlay .order-status-badge,
+.profile-overlay .profile-reservation-badge {
+  padding: 9px 13px;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1px solid rgba(115, 136, 104, .1);
+  font-size: .8rem;
+}
+.profile-overlay .order-status-badge.status-1 { color: #806024; background: #fbefd0; }
+.profile-overlay .order-status-badge.status-2 { color: #315e46; background: #e5eee0; }
+.profile-overlay .order-status-badge.status-3 { color: #236242; background: #e0efdc; }
+.profile-overlay .order-status-badge.status-cancelled {
+  color: #a23e35;
+  background: #fff0eb;
+  border-color: #f4d1c7;
+}
+.profile-overlay .profile-product-list {
+  background: linear-gradient(120deg, #f7f8f1, #fbfaf5);
+  border: 1px solid #e8ebdf;
+  border-radius: 11px;
+  margin: 20px 0 16px;
+  padding: 14px 18px;
+  gap: 0;
+}
+.profile-overlay .profile-product-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  font-size: .93rem;
+}
+.profile-overlay .profile-product-line + .profile-product-line {
+  border-top: 1px solid #e7eadd;
+}
+.profile-overlay .profile-product-line::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #93ab81;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.profile-overlay .profile-product-line strong {
+  margin-left: auto;
+  color: #697f6b;
+  font-size: .82rem;
+}
+
+/* Camino de preparación a entrega, sin números de guía. */
+.profile-overlay .tracking-section {
+  background: #f7f8f1;
+  border: 1px solid #edf0e5;
+  border-radius: 13px;
+  padding: 20px 12px 14px;
+}
+.profile-overlay .tracking-steps::before { top: 19px; background: #d6dfd2; }
+.profile-overlay .t-step { gap: 12px; color: #839085; }
+.profile-overlay .t-step > span {
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border-color: #d6dfd0;
+  box-shadow: 0 2px 9px rgba(32, 72, 46, .045);
+}
+.profile-overlay .t-step.completed > span {
+  background: linear-gradient(145deg, #2f6b4e, #194d36);
+  border-color: #2a6547;
+  box-shadow: 0 5px 12px rgba(28, 91, 56, .16);
+}
+.profile-overlay .t-step small { font-size: .8rem; font-weight: 600; }
+.profile-overlay .profile-cancel-notice {
+  border: 1px solid #f0d3cb;
+  border-left: 4px solid #c96d61;
+  background: #fdf1ec;
+  padding: 18px;
+  line-height: 1.65;
+  border-radius: 11px;
+  font-size: .87rem;
+}
+
+/* Los paneles de direcciones y eventos comparten identidad visual. */
+.profile-overlay .profile-reservation-card h3 { margin: 14px 0 0; }
+.profile-overlay .profile-event-kind {
+  color: #55764f;
+  letter-spacing: .14em;
+}
+.profile-overlay .profile-reservation-info {
+  background: #f6f8f1;
+  padding: 16px 18px;
+  border: 1px solid #e6ebdf;
+  border-radius: 12px;
+}
+.profile-overlay .profile-reservation-actions button,
+.profile-overlay .profile-awaiting-row button,
+.profile-overlay .btn-save-addr {
+  background: linear-gradient(140deg, #1c5237, #2b6947);
+  border: none;
+  border-radius: 9px;
+  padding: 12px 17px;
+  box-shadow: 0 5px 14px rgba(18, 66, 42, .13);
+}
+.profile-overlay .address-display-box,
+.profile-overlay .address-edit-form {
+  border: 1px solid #e0e7d9;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #fffefa 60%, #f4f6ec);
+  padding: clamp(20px, 2.6vw, 30px);
+  box-shadow: 0 8px 28px rgba(29, 62, 42, .045);
+}
+.profile-overlay .btn-edit-address {
+  border-radius: 9px;
+  padding: 11px 16px;
+}
+.profile-overlay .addr-field input { border-radius: 10px; }
+.profile-overlay .profile-empty {
+  background: #f1f4ea;
+  border-style: dashed;
+  text-align: center;
+  padding: 35px 22px;
+  color: #6b806d;
+}
+
+@media (max-width: 820px) {
+  .profile-overlay .profile-layout { grid-template-columns: 1fr; gap: 22px; }
+  .profile-overlay .profile-sidebar { align-self: stretch; padding: 15px; }
+  .profile-overlay .profile-tabs { flex-direction: row; flex-wrap: wrap; }
+  .profile-overlay .profile-tab-btn { flex: 1 1 150px; justify-content: center; }
+  .profile-overlay .profile-tab-btn.active::after { display: none; }
+  .profile-overlay .profile-page-header { min-height: 172px; }
+}
+@media (max-width: 540px) {
+  .profile-overlay .profile-modal-content {
+    padding: 14px 14px 30px;
+    border-radius: 0;
+    height: 100dvh;
+  }
+  .profile-overlay .profile-page-header {
+    min-height: 170px;
+    padding: 27px 20px;
+    margin-top: 9px;
+    border-radius: 15px;
+  }
+  .profile-overlay .profile-page-header::before { right: -4%; width: 160px; opacity: .065; }
+  .profile-overlay .profile-page-header h1 { font-size: clamp(1.8rem, 8vw, 2.4rem); margin-right: 28px; }
+  .profile-overlay .profile-close-btn {
+    top: 8px; right: 8px; width: 38px; height: 38px;
+  }
+  .profile-overlay .profile-sidebar { border-radius: 14px; }
+  .profile-overlay .profile-tab-btn { flex: 1 1 100%; justify-content: flex-start; }
+  .profile-overlay .order-card, .profile-overlay .profile-reservation-card { border-radius: 15px; }
+  .profile-overlay .profile-product-list { padding: 12px 14px; }
+  .profile-overlay .profile-product-line { flex-wrap: wrap; }
+  .profile-overlay .profile-product-line strong { margin-left: 18px; }
+  .profile-overlay .tracking-section { padding: 17px 5px 12px; }
+  .profile-overlay .t-step small { font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-overlay .profile-close-btn,
+  .profile-overlay .profile-tab-btn,
+  .profile-overlay .order-card,
+  .profile-overlay .profile-reservation-card { transition: none; transform: none; }
+}
