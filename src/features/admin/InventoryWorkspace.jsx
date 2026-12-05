@@ -36,9 +36,9 @@ const tabs = [
     description: "Información comercial y atención al cliente",
   },
 ];
-export default function InventoryWorkspace({ productsData = [] }) {
-  const [active, setActive] = useState("productos"),
-    [visited, setVisited] = useState(["productos"]);
+export default function InventoryWorkspace({ productsData = [], initialTab = "productos" }) {
+  const [active, setActive] = useState(initialTab),
+    [visited, setVisited] = useState([initialTab]);
   const select = (id) => {
     setActive(id);
     setVisited((old) => (old.includes(id) ? old : [...old, id]));
