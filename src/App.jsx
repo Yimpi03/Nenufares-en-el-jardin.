@@ -92,6 +92,7 @@ function App() {
         onOpenCart={() => setIsCartOpen(true)} 
         cartCount={totalItemsCount} 
         userSession={userSession} 
+        brandSettings={store?.settings}
         onSessionChange={refresh}
         onLogout={logout} 
       />
