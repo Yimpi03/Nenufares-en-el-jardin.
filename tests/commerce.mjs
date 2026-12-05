@@ -111,6 +111,42 @@ try {
   const otherCookie = (await call("/login", { method: "POST", body: other }))
     .cookie;
   await query("UPDATE usuarios SET rol='admin' WHERE id=$1", [u.id]);
+  // Supplier logos are persistent and public only by name, category and image.
+  const supplierLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/H6sAAAAASUVORK5CYII=';
+  const supplierData = {
+    id: 88770011,
+    name: 'Distribuidor de prueba',
+    category: 'Nenúfares',
+    contactPerson: 'Contacto privado',
+    phone: '9990001000',
+    email: 'privado@example.com',
+    address: 'Domicilio privado',
+    image: supplierLogo,
+  };
+  check(await call('/manage/suppliers', {
+    method: 'PUT', cookie: otherCookie, body: { upserts: [supplierData], deleted: [] },
+  }), 403);
+  check(await call('/manage/suppliers', {
+    method: 'PUT', cookie: c, body: { upserts: [{ ...supplierData, image: 'javascript:alert(1)' }], deleted: [] },
+  }), 400);
+  check(await call('/manage/suppliers', {
+    method: 'PUT', cookie: c, body: { upserts: [supplierData], deleted: [] },
+  }), 200);
+  const publicSupplier = (await call('/public-suppliers')).body.find(s => s.id === supplierData.id);
+  assert.equal(publicSupplier.image, supplierLogo);
+  assert.equal(publicSupplier.name, supplierData.name);
+  assert.equal(publicSupplier.category, supplierData.category);
+  assert.equal(publicSupplier.phone, undefined);
+  assert.equal(publicSupplier.email, undefined);
+  check(await call('/manage/suppliers', {
+    method: 'PUT', cookie: c, body: { upserts: [{ ...supplierData, image: '' }], deleted: [] },
+  }), 200);
+  assert.equal((await call('/public-suppliers')).body.find(s => s.id === supplierData.id).image, '');
+  const adminSupplier = (await call('/suppliers', { cookie: c })).body.find(s => s.id === supplierData.id);
+  assert.equal(adminSupplier.contactPerson, supplierData.contactPerson);
+  check(await call('/manage/suppliers', {
+    method: 'PUT', cookie: c, body: { upserts: [], deleted: [supplierData.id] },
+  }), 200);
   const methods = store.shipping;
   for (const id of ["local", "national"]) {
     const m = methods.find((x) => x.id === id);
