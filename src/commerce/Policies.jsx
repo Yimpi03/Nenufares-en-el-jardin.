@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore } from "./useStore";
+import { notesBySection } from "./PolicyContentEditor";
 export function PolicyLink({ children = "Términos, privacidad y políticas" }) {
   return (
     <button
@@ -55,15 +56,20 @@ export default function Policies() {
               </a>{" "}
               · {store.settings.contactPhone}
             </p>
-            {store.policies.map((s) => (
-              <section key={s.id}>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-              </section>
-            ))}
-            {["shippingNotes", "returnNotes", "privacyNotes"].map(
-              (k) => store.settings[k] && <p key={k}>{store.settings[k]}</p>,
-            )}
+            {store.policies.map((s) => {
+              const noteKey = notesBySection[s.id]?.key;
+              return (
+                <section key={s.id} id={"published-policy-" + s.id}>
+                  <h3>{s.title}</h3>
+                  <p style={{ whiteSpace: "pre-wrap" }}>{s.body}</p>
+                  {noteKey && store.settings[noteKey]?.trim() && (
+                    <p className="policy-additional" style={{ whiteSpace: "pre-wrap" }}>
+                      {store.settings[noteKey]}
+                    </p>
+                  )}
+                </section>
+              );
+            })}
           </>
         )}
       </section>
