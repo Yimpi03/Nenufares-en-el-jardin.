@@ -22,3 +22,16 @@
   border: 1px solid #e0dfd5;
   flex-shrink: 0;
 }   
+
+/* Imagen de distribuidor: vista previa y carga compatible con el administrador. */
+.admin-supplier-image-section{display:flex;align-items:center;gap:18px;border:1px solid #dce7d8;border-radius:12px;padding:15px;background:linear-gradient(130deg,#f4f7f1,#fffdf8)}
+.admin-supplier-image-preview{flex:0 0 110px;width:110px;height:110px;border:1px solid #d6e0d0;border-radius:12px;background:#fff;color:#76906f;padding:10px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden}
+.admin-supplier-image-preview img{width:100%;height:100%;display:block;object-fit:contain}
+.admin-supplier-image-actions{min-width:0;display:grid;flex:1 1 auto;gap:7px}
+.admin-supplier-image-actions label{font-weight:700;color:#1a4b35;font-size:.88rem}
+.admin-supplier-image-actions input{display:block;max-width:100%;color:#526d59;font-size:.8rem}
+.admin-supplier-image-actions input::file-selector-button{background:#214c38;color:#fff;border:0;border-radius:6px;cursor:pointer;padding:7px 10px;margin-right:8px}
+.admin-supplier-image-actions small{color:#748675;font-size:.75rem;line-height:1.35}
+.admin-supplier-image-actions .admin-supplier-image-error{color:#ad3933}
+.admin-supplier-remove-image{justify-self:start;padding:6px 9px;border-radius:6px;color:#ad4638;background:#fff7f3;border:1px solid #e8c8c1;cursor:pointer;font-size:.79rem}
+@media(max-width:520px){.admin-supplier-image-section{flex-direction:column;align-items:stretch}.admin-supplier-image-preview{align-self:center}}
