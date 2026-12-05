@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { useStore } from "./useStore";
-import { notesBySection } from "./PolicyContentEditor";
+const notesBySection = {
+  shipping: "shippingNotes",
+  returns: "returnNotes",
+  privacy: "privacyNotes",
+};
 export function PolicyLink({ children = "Términos, privacidad y políticas" }) {
   return (
     <button
@@ -57,7 +61,7 @@ export default function Policies() {
               · {store.settings.contactPhone}
             </p>
             {store.policies.map((s) => {
-              const noteKey = notesBySection[s.id]?.key;
+              const noteKey = notesBySection[s.id];
               return (
                 <section key={s.id} id={"published-policy-" + s.id}>
                   <h3>{s.title}</h3>
