@@ -23,3 +23,9 @@ CREATE TABLE IF NOT EXISTS login_failures (key TEXT PRIMARY KEY,attempts INTEGER
 CREATE TABLE IF NOT EXISTS commerce_audit(id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,actor BIGINT REFERENCES usuarios(id),accion TEXT NOT NULL,referencia TEXT NOT NULL,creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW());
 
 ALTER TABLE reservas ADD COLUMN IF NOT EXISTS payment_id TEXT;
+
+
+-- El cliente puede ocultar pedidos y reservaciones de su historial.
+-- Nunca se eliminan recibos, QR, escaneos, pedidos o registros administrativos.
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS oculto_cliente BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE reservas ADD COLUMN IF NOT EXISTS oculto_cliente BOOLEAN NOT NULL DEFAULT FALSE;
