@@ -153,6 +153,7 @@ export default function UserProfileModal({
 
       <div className="profile-layout">
         <aside className="profile-sidebar" aria-label="Opciones de mi cuenta">
+          <p className="profile-sidebar-kicker">Tu espacio</p>
           <nav className="profile-tabs" aria-label="Navegación de la cuenta">
             {tabs.map(({ id, label, Icon }) => <button
               type="button"
@@ -183,7 +184,7 @@ export default function UserProfileModal({
                 const canceled = isCanceled(order.status) || order.shippingCancelled === true;
                 const step = getProgress(order.status);
                 const items = Array.isArray(order.items) ? order.items : [];
-                return <article className="order-card" key={order.id}>
+                return <article className={"order-card" + (canceled ? " order-card--cancelled" : "")} key={order.id}>
                   <div className="order-card-header">
                     <div><h3>Pedido #{order.id}</h3><span className="order-date">{order.date || prettyDate(order.purchasedAt)}</span></div>
                     <span className={'order-status-badge ' + (canceled ? 'status-cancelled' : 'status-' + step)}>
