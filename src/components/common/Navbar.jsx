@@ -26,7 +26,13 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
   return (
     <>
       <nav className="navbar">
-        <a className="logo atelier-wordmark nj-official-logo" href="#" aria-label="Nenúfares en el Jardín, inicio"><img src="/logo-nenufares-oficial.svg" alt="Nenúfares en el Jardín" className="nj-official-logo-image" width="716" height="273" decoding="async" /></a>
+        <a className="logo atelier-wordmark nj-official-logo" href="#" aria-label="Nenúfares en el Jardín, inicio">
+          <img src="/nenufares-monograma-limpio.svg" className="nj-official-logo-symbol" alt="" aria-hidden="true" width="48" height="64" />
+          <span className="nj-official-logo-type" aria-hidden="true">
+            <span className="nj-official-logo-name">Nenúfares</span>
+            <span className="nj-official-logo-subname">en el Jardín</span>
+          </span>
+        </a>
         
         <ul id="store-navigation" className={`nav-links ${menuOpen?'is-mobile-open':''}`} onClick={()=>setMenuOpen(false)}>
           <li><a href="#productos">{text("2")} </a></li>
