@@ -29,3 +29,6 @@ ALTER TABLE reservas ADD COLUMN IF NOT EXISTS payment_id TEXT;
 -- Nunca se eliminan recibos, QR, escaneos, pedidos o registros administrativos.
 ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS oculto_cliente BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE reservas ADD COLUMN IF NOT EXISTS oculto_cliente BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Imagen del distribuidor almacenada de forma persistente en PostgreSQL, no en disco efímero de Render.
+ALTER TABLE proveedores ADD COLUMN IF NOT EXISTS imagen_logo TEXT;
