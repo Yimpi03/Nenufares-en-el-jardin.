@@ -279,3 +279,53 @@
 .nj-ticket-cards .ticket-card a { color: #124b3b; font-weight: 700; text-decoration: underline; }
 .nj-ticket-cards .ticket-card details { max-width: 240px; font-size: .8rem; }
 .nj-ticket-cards .ticket-card code { overflow-wrap: anywhere; }
+
+
+/* Boleto completo: nombre del evento/taller y horario legibles antes del QR. */
+.nj-ticket-cards .ticket-card {
+  width: min(100%, 320px);
+  gap: 1rem;
+  box-shadow: 0 6px 20px rgba(24, 61, 51, .06);
+}
+.nj-ticket-details { width: 100%; text-align: left; color: #183d33; }
+.nj-ticket-kind {
+  display: inline-block;
+  color: #697b59;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: .7rem;
+  font-weight: 750;
+  margin-bottom: .4rem;
+}
+.nj-ticket-details h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #153f32;
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+  margin: 0 0 .75rem;
+}
+.nj-ticket-details p {
+  color: #455b4d;
+  font-size: .89rem;
+  line-height: 1.5;
+  margin: .3rem 0;
+  overflow-wrap: anywhere;
+}
+.nj-ticket-details > span:last-child {
+  display: block;
+  margin-top: .7rem;
+  color: #7a8b7b;
+  font-size: .75rem;
+}
+.nj-ticket-cards .nj-ticket-save-png {
+  border: 1px solid #244f3e;
+  background: #244f3e;
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 650;
+  padding: .7rem 1rem;
+  cursor: pointer;
+  width: 100%;
+}
+.nj-ticket-cards .nj-ticket-save-png:disabled { opacity: .65; cursor: wait; }

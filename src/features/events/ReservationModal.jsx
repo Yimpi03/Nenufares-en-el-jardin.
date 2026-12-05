@@ -12,7 +12,7 @@ export default function ReservationModal({isOpen,onClose,event}){
  return <div className="res-modal-overlay"><div className="res-modal-container"><button className="res-close-btn" disabled={busy} onClick={close}><X/></button><div className="res-info-side"><div className="ev-modal-img" style={{height:240}}><CatalogImage image={event.image} title={event.title} kind="event" /></div><h2>{event.title}</h2><p>{event.date||`${event.day} ${event.month} ${event.year}`}</p><p>{event.location}</p><p>{event.time}</p><p>{event.price}</p><p>Lugares disponibles: {event.remaining??'Entrada libre'}</p></div><div className="res-form-side">
  {result?<><h2>Reserva registrada</h2><p>Folio de reservación: <strong>{result.id}</strong></p>
  {result.paymentStatus === 'approved'
-  ? <><p>Evento gratuito: tus entradas están listas para guardar.</p><Tickets tokens={result.ticketIds || []}/></>
+  ? <><p>Evento gratuito: tus entradas están listas para guardar.</p><Tickets tokens={result.ticketIds || []} event={result.event}/></>
   : <><p>Pago pendiente. Todavía no se ha realizado ningún cobro ni generado una entrada válida.</p>
       <p>Entra a <strong>Mis compras y entradas</strong>, elige esta reserva y realiza el pago con Mercado Pago. Después de que el servidor confirme el pago podrás generar y descargar tus códigos QR.</p>
       <button type="button" className="btn-submit-reserva" onClick={()=>{close(); document.getElementById('mis-compras')?.scrollIntoView({behavior:'smooth'});}}>Ir a mis compras y entradas</button></>}

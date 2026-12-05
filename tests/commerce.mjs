@@ -290,6 +290,9 @@ try {
     body: { eventId: 2, tickets: 1, nombre: "Cliente" },
   });
   check(reserve, 201);
+  assert.equal(reserve.body.event.title, "Exhibición Anual de Koi");
+  assert.equal(reserve.body.event.time, "09:00 - 18:00 hrs");
+  assert.equal(reserve.body.event.kind, "EVENTO");
   const token = reserve.body.ticketIds[0];
   assert.match(token, /^[a-f0-9]{64}$/);
   assert.notEqual(
@@ -338,6 +341,16 @@ try {
     ),
     1,
   );
+  // The account can recover the event name and its published time with new QR codes.
+  const freeTickets = await call(`/reservations/${reserve.body.id}/tickets`, {
+    method: "POST",
+    cookie: otherCookie,
+  });
+  check(freeTickets, 200);
+  assert.equal(freeTickets.body.ticketIds.length, 0); // Already scanned
+  assert.equal(freeTickets.body.event.title, "Exhibición Anual de Koi");
+  assert.equal(freeTickets.body.event.time, "09:00 - 18:00 hrs");
+
   const pr = await call("/reservations", {
     method: "POST",
     cookie: otherCookie,
@@ -345,6 +358,9 @@ try {
   });
   check(pr, 201);
   assert.deepEqual(pr.body.ticketIds, []);
+  assert.equal(pr.body.event.title, "Taller de Diseño de Estanques en Teya");
+  assert.equal(pr.body.event.time, "10:00 - 14:00 hrs");
+  assert.equal(pr.body.event.kind, "TALLER");
   check(
     await call(`/reservations/${pr.body.id}/tickets`, {
       method: "POST",

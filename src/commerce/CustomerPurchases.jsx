@@ -8,7 +8,7 @@ export default function CustomerPurchases({ user }) {
   const [orders, setOrders] = useState([]),
     [reservations, setReservations] = useState([]),
     [error, setError] = useState(""),
-    [tokens, setTokens] = useState([]),
+    [issuedTicket, setIssuedTicket] = useState(null),
     [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!user) return;
@@ -124,7 +124,7 @@ export default function CustomerPurchases({ user }) {
                       const t = await api(`/reservations/${r.id}/tickets`, {
                         method: "POST",
                       });
-                      setTokens(t.ticketIds);
+                      setIssuedTicket({ tokens: t.ticketIds, event: t.event });
                     })
                   }
                 >
@@ -138,7 +138,7 @@ export default function CustomerPurchases({ user }) {
           )}
         </details>
       ))}
-      {tokens.length > 0 && <Tickets tokens={tokens} />}
+      {issuedTicket?.tokens?.length > 0 && <Tickets tokens={issuedTicket.tokens} event={issuedTicket.event} />}
     </section>
   );
 }
