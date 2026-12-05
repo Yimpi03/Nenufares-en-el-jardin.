@@ -12,6 +12,8 @@ import {
 import { readFile } from "node:fs/promises";
 import {
   POLICY_VERSION,
+  effectivePolicyVersion,
+  visiblePolicySections,
   policySections,
   family,
   sizes,
@@ -213,7 +215,9 @@ async function quote(db, items, lock = false) {
       basis:
         "Estimación en días hábiles desde la confirmación del pago; sujeta a coordinación.",
     },
-    policyVersion: POLICY_VERSION,
+    policyVersion: effectivePolicyVersion(
+      (await db.query("SELECT datos FROM store_settings WHERE id=1")).rows[0]?.datos,
+    ),
   };
 }
 export function installCommerce(app, { pool, wrap, signedIn, admin }) {
@@ -240,8 +244,8 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
       ).rows[0].datos;
       res.json({
         settings,
-        policyVersion: POLICY_VERSION,
-        policies: policySections,
+        policyVersion: effectivePolicyVersion(settings),
+        policies: visiblePolicySections(settings),
         shipping: (
           await pool.query(
             "SELECT * FROM shipping_methods WHERE enabled ORDER BY id",
@@ -265,7 +269,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
     wrap(async (req, res) => {
       const { items, address, acceptedTerms, policyVersion, checkoutKey } =
         req.body;
-      if (acceptedTerms !== true || policyVersion !== POLICY_VERSION)
+      if (acceptedTerms !== true)
         fail("Acepta los términos y el aviso de privacidad vigentes.");
       if (!/^[0-9a-f-]{36}$/i.test(checkoutKey || ""))
         fail("Identificador de compra inválido.");
@@ -286,6 +290,8 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         if (old)
           return { id: String(old.id), total: Number(old.total), ...old.datos };
         const q = await quote(db, items, true);
+        if (policyVersion !== q.policyVersion)
+          fail("Las políticas de la tienda cambiaron. Actualiza la página y vuelve a aceptarlas.", 409);
         if (q.requiresQuote)
           fail(
             "Este envío requiere cotización. Contacta al vendedor o elige recolección; no se realizó ningún cobro.",
@@ -318,7 +324,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           paymentStatus: "pendiente",
           shippingType: q.shipping.map((m) => m.id).join(", "),
           consent: {
-            version: POLICY_VERSION,
+            version: q.policyVersion,
             at: new Date().toISOString(),
             settings: (
               await db.query("SELECT datos FROM store_settings WHERE id=1")
@@ -578,7 +584,43 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           .slice(0, 2000);
       if (!str(data.sellerName) || !/^\S+@\S+\.\S+$/.test(data.contactEmail))
         fail("Completa nombre comercial y correo de contacto.");
-      await pool.query("UPDATE store_settings SET datos=datos || $1::jsonb WHERE id=1", [data]);
+      const current = (
+        await pool.query("SELECT datos FROM store_settings WHERE id=1")
+      ).rows[0]?.datos || {};
+      const raw = req.body.policyContent === undefined
+        ? current.policyContent || {} : req.body.policyContent;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        fail("Los textos de las políticas deben ser un objeto.");
+      const content = {};
+      for (const [id, value] of Object.entries(raw)) {
+        if (!policySections.some(section => section.id === id) ||
+            typeof value !== "string" || value.length > 5000)
+          fail("Solo puedes modificar las cinco secciones indicadas, hasta 5000 caracteres por sección.");
+        if (value.trim()) content[id] = value.trim();
+      }
+      // Bump the version only on a meaningful change to the published legal
+      // content; unchanged saves must not invalidate existing checkout views.
+      await pool.query(
+        `UPDATE store_settings SET datos =
+          datos || $1::jsonb || jsonb_build_object(
+            'policyContent',$2::jsonb,
+            'policyRevision',
+            COALESCE((datos->>'policyRevision')::integer,0) +
+            CASE WHEN
+              COALESCE(datos->'policyContent','{}'::jsonb) IS DISTINCT FROM $2::jsonb
+              OR COALESCE(datos->>'sellerLegalName','') IS DISTINCT FROM $3::text
+              OR COALESCE(datos->>'sellerAddress','') IS DISTINCT FROM $4::text
+              OR COALESCE(datos->>'contactEmail','') IS DISTINCT FROM $5::text
+              OR COALESCE(datos->>'contactPhone','') IS DISTINCT FROM $6::text
+              OR COALESCE(datos->>'shippingNotes','') IS DISTINCT FROM $7::text
+              OR COALESCE(datos->>'returnNotes','') IS DISTINCT FROM $8::text
+              OR COALESCE(datos->>'privacyNotes','') IS DISTINCT FROM $9::text
+              THEN 1 ELSE 0 END
+          ) WHERE id=1`,
+        [data, JSON.stringify(content), data.sellerLegalName,
+          data.sellerAddress, data.contactEmail, data.contactPhone,
+          data.shippingNotes, data.returnNotes, data.privacyNotes],
+      );
       res.json({ success: true });
     }),
   );
