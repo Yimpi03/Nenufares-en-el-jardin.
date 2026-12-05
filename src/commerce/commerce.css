@@ -329,3 +329,20 @@
   width: 100%;
 }
 .nj-ticket-cards .nj-ticket-save-png:disabled { opacity: .65; cursor: wait; }
+
+
+/* Un aviso complementario pertenece a su sección, no a un bloque sin título al final. */
+.policies-overlay .policy-additional {
+  margin-top: 13px;
+  border-left: 3px solid #b6b885;
+  padding: 10px 14px;
+  background: #f3f5eb;
+  border-radius: 0 8px 8px 0;
+  color: #55705b;
+  line-height: 1.7;
+}
+.policies-overlay section[id^="published-policy-"] {
+  border-bottom: 1px solid #e6ebdf;
+  padding-bottom: 19px;
+}
+.policies-overlay section[id^="published-policy-"] h3 { color: #244c37; }
