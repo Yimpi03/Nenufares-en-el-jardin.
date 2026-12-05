@@ -961,7 +961,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           ]);
         } else
           await db.query(
-            "UPDATE reservas SET estado=$1,payment_id=$2 WHERE id=$3",
+            "UPDATE reservas SET estado=$1,payment_id=$2,pago_confirmado_en=CASE WHEN $1='confirmada' THEN COALESCE(pago_confirmado_en,NOW()) ELSE pago_confirmado_en END WHERE id=$3",
             [p.status === "approved" ? "confirmada" : "pendiente", id, target],
           );
       });
