@@ -20,6 +20,19 @@ export default function AdminOrders({ ordersData = [] }) {
       setBusy(false);
     }
   };
+  const cancelShipment = async (id) => {
+    if (!window.confirm("¿Cancelar el envío de este pedido? Esto NO genera un reembolso ni detiene automáticamente a un transportista externo.")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/admin/orders/" + id + "/cancel-shipment", { method: "POST" });
+      updated();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const purchases = ordersData.filter(
     (order) => order.paymentStatus === "approved" && order.status !== "Cancelado",
   );
@@ -102,7 +115,7 @@ export default function AdminOrders({ ordersData = [] }) {
               <label>
                 Estado
                 <select
-                  disabled={busy || o.status === "Cancelado"}
+                  disabled={busy || o.status === "Cancelado" || o.shippingCancelled}
                   value={o.status}
                   onChange={(e) => change(o.id, e.target.value)}
                 >
@@ -117,6 +130,20 @@ export default function AdminOrders({ ordersData = [] }) {
                   ))}
                 </select>
               </label>
+              {o.shippingCancelled ? (
+                <p role="status" style={{ color: "#aa302b", fontWeight: 700 }}>
+                  Envío cancelado en el sistema. El pago no se ha modificado.
+                </p>
+              ) : o.paymentStatus === "approved" && !["Entregado", "Cancelado"].includes(o.status) ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => cancelShipment(o.id)}
+                  style={{ background: "#8e3932", color: "white" }}
+                >
+                  Cancelar envío
+                </button>
+              ) : null}
             </div>
           </div>
         </fieldset>
