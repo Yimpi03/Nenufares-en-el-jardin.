@@ -642,12 +642,30 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
       res.json(
         (
           await pool.query(
-            "SELECT r.id,r.lugares,r.total,r.estado,e.titulo,e.inicio,e.tipo,e.datos->>'time' AS horario,e.datos->>'date' AS fecha,(SELECT COUNT(*) FROM entradas t WHERE t.reserva_id=r.id AND t.usado_en IS NOT NULL) AS usados FROM reservas r JOIN eventos e ON e.id=r.evento_id WHERE r.usuario_id=$1 ORDER BY r.creado_en DESC",
+            "SELECT r.id,r.lugares,r.total,r.estado,e.titulo,e.inicio,e.tipo,e.datos->>'time' AS horario,e.datos->>'date' AS fecha,(e.fin <= NOW() OR (e.fin IS NULL AND (e.inicio AT TIME ZONE 'America/Merida')::date < (NOW() AT TIME ZONE 'America/Merida')::date)) AS finalizado,(SELECT COUNT(*) FROM entradas t WHERE t.reserva_id=r.id AND t.usado_en IS NOT NULL) AS usados FROM reservas r JOIN eventos e ON e.id=r.evento_id WHERE r.usuario_id=$1 AND NOT r.oculto_cliente ORDER BY r.creado_en DESC",
             [req.user.id],
           )
         ).rows,
       ),
     ),
+  );
+  // Hide a booking in the customer's own account only, preserving all
+  // ticket scans, payments, inventory/capacity and admin attendance records.
+  app.post(
+    "/api/my-reservations/:id/hide",
+    signedIn,
+    wrap(async (req, res) => {
+      const id = String(req.params.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+        fail("Reservación no válida.");
+      const hidden = await pool.query(
+        "UPDATE reservas SET oculto_cliente=TRUE WHERE id=$1 AND usuario_id=$2 AND oculto_cliente=FALSE RETURNING id",
+        [id, req.user.id],
+      );
+      if (!hidden.rowCount)
+        fail("La reservación no se encontró en tu lista.", 409);
+      res.json({ success: true });
+    }),
   );
   app.post(
     "/api/reservations/:id/tickets",
