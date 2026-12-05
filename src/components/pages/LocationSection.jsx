@@ -20,12 +20,16 @@ export default function LocationSection() {
   const [hasNext, setHasNext] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/public-suppliers", { signal: controller.signal })
-      .then(r => { if (!r.ok) throw new Error("Proveedores no disponibles"); return r.json(); })
-      .then(data => setSuppliers(Array.isArray(data) ? data : []))
-      .catch(() => {});
-    return () => controller.abort();
+    let active = true;
+    const load = () => {
+      fetch("/api/public-suppliers")
+        .then(r => { if (!r.ok) throw new Error("Distribuidores no disponibles"); return r.json(); })
+        .then(data => { if (active) setSuppliers(Array.isArray(data) ? data : []); })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener("nenufares:updated", load);
+    return () => { active = false; window.removeEventListener("nenufares:updated", load); };
   }, []);
   const updateArrows = () => {
     const el = track.current;
@@ -92,8 +96,12 @@ export default function LocationSection() {
         <button type="button" onClick={() => move(-1)} disabled={!hasPrev} aria-label="Proveedor anterior" className="pagination-arrow"><ChevronLeft/></button>
         <div className="nj-supplier-track" ref={track} onScroll={updateArrows} tabIndex={0} aria-label="Listado desplazable de proveedores">
           {suppliers.map((supplier) => <article className="nj-supplier-card" key={supplier.id}>
-            <div className="nj-supplier-icon"><Truck size={23}/></div>
-            <h4>{supplier.name}</h4><p>{supplier.category || text("3")}</p>
+            <div className="nj-supplier-brand">
+              {supplier.image
+                ? <img className="nj-supplier-logo" src={supplier.image} alt={`Logotipo de ${supplier.name}`} loading="lazy" decoding="async" />
+                : <div className="nj-supplier-logo-placeholder" aria-hidden="true"><Truck size={32}/></div>}
+            </div>
+            <div className="nj-supplier-copy"><h4>{supplier.name}</h4><p>{supplier.category || text("3")}</p></div>
           </article>)}
         </div>
         <button type="button" onClick={() => move(1)} disabled={!hasNext} aria-label="Siguiente proveedor" className="pagination-arrow"><ChevronRight/></button>
