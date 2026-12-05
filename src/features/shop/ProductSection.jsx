@@ -47,11 +47,11 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
       <div className="product-filters-row">
         <div className="filter-buttons-group">
           {[
-            ["Todo", "✦ Todo"],
-            ["waterlily", "🌸 Nenúfares"],
-            ["lotus", "🌺 Lotos"],
-            ["fish", "🐟 Peces"],
-            ["seeds", "🌱 Semillas"],
+            ["Todo", text("14")],
+            ["waterlily", text("15")],
+            ["lotus", text("16")],
+            ["fish", text("17")],
+            ["seeds", text("18")],
           ].map(([id, label]) => (
             <button
               key={id}

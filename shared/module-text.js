@@ -35,7 +35,12 @@ export const moduleText = {
     "10": "Añadir al carrito",
     "11": "Envíos, devoluciones, pagos y privacidad",
     "12": "disponibles",
-    "13": "Dimensiones de referencia del catálogo; confirma con el vendedor si corresponden a hoja, planta o recipiente y la medida del ejemplar."
+    "13": "Dimensiones de referencia del catálogo; confirma con el vendedor si corresponden a hoja, planta o recipiente y la medida del ejemplar.",
+    "14": "✦ Todo",
+    "15": "🌸 Nenúfares",
+    "16": "🌺 Lotos",
+    "17": "🐟 Peces",
+    "18": "🌱 Semillas"
   },
   "Eventos": {
     "0": "AGENDA 2026",
