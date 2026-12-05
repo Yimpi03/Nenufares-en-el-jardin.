@@ -355,6 +355,18 @@ try {
   assert.equal(freeTickets.body.ticketIds.length, 0); // Already scanned
   assert.equal(freeTickets.body.event.title, "Exhibición Anual de Koi");
   assert.equal(freeTickets.body.event.time, "09:00 - 18:00 hrs");
+  const beforeHide = (await call("/my-reservations", { cookie: otherCookie })).body;
+  assert.equal(typeof beforeHide.find(r => r.id === reserve.body.id).finalizado, "boolean");
+  check(await call("/my-reservations/" + reserve.body.id + "/hide", { method: "POST", cookie: c }), 409);
+  check(await call("/my-reservations/" + reserve.body.id + "/hide", { method: "POST", cookie: otherCookie }), 200);
+  assert.equal(
+    (await call("/my-reservations", { cookie: otherCookie })).body.some(r => r.id === reserve.body.id),
+    false,
+  );
+  assert.equal(
+    (await query("SELECT COUNT(*)::int AS n FROM reservas WHERE id=$1", [reserve.body.id])).rows[0].n,
+    1,
+  );
 
   const pr = await call("/reservations", {
     method: "POST",
@@ -545,6 +557,23 @@ try {
   };
   check(await notify(attempt), 200);
   check(await notify({ ...attempt, id: 345678, status: "approved" }), 200);
+  check(await call("/my-orders/" + retry.body.id + "/hide", { method: "POST", cookie: otherCookie }), 409);
+  check(await call("/manage/orders", {
+    method: "PUT",
+    cookie: c,
+    body: { upserts: [{ id: retry.body.id, status: "Entregado" }] },
+  }), 200);
+  check(await call("/my-orders/" + retry.body.id + "/hide", { method: "POST", cookie: c }), 409);
+  check(await call("/my-orders/" + retry.body.id + "/hide", { method: "POST", cookie: otherCookie }), 200);
+  assert.equal(
+    (await call("/orders", { cookie: otherCookie })).body.some(o => o.id === retry.body.id),
+    false,
+  );
+  assert.equal(
+    (await call("/orders", { cookie: c })).body.some(o => o.id === retry.body.id),
+    true,
+  );
+  check(await call("/my-orders/" + retry.body.id + "/hide", { method: "POST", cookie: otherCookie }), 409);
   check(
     await notify({
       id: 456789,
