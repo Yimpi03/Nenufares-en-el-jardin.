@@ -29,6 +29,11 @@ const AdminDashboard = ({
   setSuppliersData,
 }) => {
   const [activeTab, setActiveTab] = useState("pedidos");
+  const [inventoryTab, setInventoryTab] = useState("productos");
+  const navigateFromTexts = ({ tab, subtab }) => {
+    if (tab === "inventario") setInventoryTab(subtab || "productos");
+    setActiveTab(tab);
+  };
 
   return (
     <div className="admin-layout">
@@ -57,7 +62,7 @@ const AdminDashboard = ({
 
           <button
             className={`admin-nav-btn ${activeTab === "inventario" ? "active" : ""}`}
-            onClick={() => setActiveTab("inventario")}
+            onClick={() => { setInventoryTab("productos"); setActiveTab("inventario"); }}
           >
             <Archive size={18} /> Inventario del Vivero
           </button>
@@ -107,7 +112,7 @@ const AdminDashboard = ({
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="admin-main-content">
-        {activeTab === "textos" && <ModuleTextEditor />}
+        {activeTab === "textos" && <ModuleTextEditor onNavigate={navigateFromTexts} />}
         {activeTab === "contacto" && <ModuleTextEditor contactOnly />}
         {activeTab === "clientes" && <AdminCommerce tab="clientes" />}
         {activeTab === "finanzas" && (
@@ -119,7 +124,7 @@ const AdminDashboard = ({
         )}
 
         {activeTab === "inventario" && (
-          <InventoryWorkspace productsData={productsData} />
+          <InventoryWorkspace key={inventoryTab} initialTab={inventoryTab} productsData={productsData} />
         )}
 
         {activeTab === "eventos" && (
