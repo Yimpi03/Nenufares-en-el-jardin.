@@ -639,12 +639,14 @@ try {
       currency_id: "MXN",
       external_reference: "reservation:" + pr.body.id,
       status: "approved",
+      date_approved: "2026-12-04T18:25:00.000Z",
     }),
     200,
   );
   // Paid tickets are issued only after the verified webhook confirms payment.
   const approvedBooking = (await call("/attendees", { cookie: c })).body.find(r => r.id === pr.body.id);
   assert.ok(approvedBooking.purchasedAt);
+  assert.equal(new Date(approvedBooking.purchasedAt).toISOString(), "2026-12-04T18:25:00.000Z");
   assert.equal(approvedBooking.paymentDateEstimated, false);
   assert.equal(approvedBooking.notIssuedCount, 1);
   assert.equal(approvedBooking.tickets[0].status, "Sin generar");
