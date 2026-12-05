@@ -1,4 +1,20 @@
 export const POLICY_VERSION = "2026-11-08.1";
+// La versión cambia al publicar una modificación de condiciones o de datos
+// legales. Los clientes aceptan siempre la versión que realmente consultan.
+export function effectivePolicyVersion(settings = {}) {
+  const n = Number(settings?.policyRevision || 0);
+  return Number.isSafeInteger(n) && n > 0
+    ? `${POLICY_VERSION}.${n}`
+    : POLICY_VERSION;
+}
+export function visiblePolicySections(settings = {}) {
+  const overrides = settings?.policyContent || {};
+  return policySections.map(section => ({
+    ...section,
+    body: typeof overrides[section.id] === "string" && overrides[section.id].trim()
+      ? overrides[section.id].trim() : section.body,
+  }));
+}
 export const sizes = [
   {
     id: "mediano",
