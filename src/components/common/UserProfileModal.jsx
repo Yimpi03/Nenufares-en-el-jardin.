@@ -3,7 +3,7 @@ import { api } from '../../api';
 import Tickets from '../../commerce/Tickets';
 import {
   X, MapPin, Package, Truck, CheckCircle2, Circle, Ticket,
-  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle, RefreshCw
+  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle
 } from 'lucide-react';
 import './UserProfileModal.css';
 
@@ -49,8 +49,8 @@ export default function UserProfileModal({
     setReservations(Array.isArray(r) ? r : []);
     const nextAddress = { ...emptyAddress, ...(a || {}) };
     setAddress(nextAddress);
-    if (!isEditingAddress) setTempAddress(nextAddress);
-  }, [isEditingAddress]);
+    setTempAddress(nextAddress);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
