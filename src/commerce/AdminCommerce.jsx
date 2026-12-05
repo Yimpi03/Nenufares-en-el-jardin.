@@ -20,6 +20,7 @@ import {
 import { api, updated } from "../api";
 import { money } from "../../shared/commerce";
 import { PolicyLink } from "./Policies";
+import PolicyContentEditor from "./PolicyContentEditor";
 import { newIdentifier } from "./identifiers";
 async function preparePackagePhoto(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024) {
@@ -563,11 +564,12 @@ export default function AdminCommerce({ tab, embedded = false }) {
           <div className="inv-policies-main">
             <fieldset className="inv-settings-card">
               <legend>
-                <Store size={17} /> Identidad del vivero
+                <Store size={17} /> Responsable y contacto
               </legend>
               <p>
-                Esta información aparecerá en la tienda y en el aviso de
-                privacidad.
+                Estos datos aparecen en la sección «Responsable y contacto»
+                al abrir «Compra con información clara». También se utilizan
+                para la atención al cliente y las políticas publicadas.
               </p>
               {[
                 ["sellerName", "Nombre comercial"],
@@ -576,6 +578,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                 <label key={key}>
                   {label}
                   <input
+                    id={"policy-contact-" + key}
                     required={key === "sellerName"}
                     maxLength={2000}
                     value={data.settings[key]}
@@ -586,6 +589,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
               <label>
                 Domicilio del responsable
                 <textarea
+                  id="policy-contact-sellerAddress"
                   rows={2}
                   maxLength={2000}
                   value={data.settings.sellerAddress}
@@ -596,6 +600,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                 <label>
                   Correo de atención
                   <input
+                    id="policy-contact-contactEmail"
                     required
                     type="email"
                     value={data.settings.contactEmail}
@@ -605,6 +610,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                 <label>
                   Teléfono
                   <input
+                    id="policy-contact-contactPhone"
                     type="tel"
                     value={data.settings.contactPhone}
                     onChange={(e) => setting("contactPhone", e.target.value)}
@@ -612,33 +618,9 @@ export default function AdminCommerce({ tab, embedded = false }) {
                 </label>
               </div>
             </fieldset>
-            <fieldset className="inv-settings-card">
-              <legend>
-                <ShieldCheck size={17} /> Condiciones de atención
-              </legend>
-              <p>
-                Complementa las políticas con los procedimientos reales de tu
-                negocio.
-              </p>
-              {[
-                ["shippingNotes", "Información de envíos"],
-                ["returnNotes", "Devoluciones y aclaraciones"],
-                ["privacyNotes", "Privacidad y uso de información"],
-              ].map(([key, label]) => (
-                <label key={key}>
-                  {label}
-                  <textarea
-                    rows={3}
-                    maxLength={2000}
-                    value={data.settings[key]}
-                    onChange={(e) => setting(key, e.target.value)}
-                    placeholder="Escribe aquí la información para tus clientes…"
-                  />
-                </label>
-              ))}
-            </fieldset>
+            <PolicyContentEditor settings={data.settings} onChange={setting} />
             <div className="inv-settings-actions">
-              <p>Revisa la información antes de publicarla.</p>
+              <p>Revisa los textos y la vista previa. Al guardar, la nueva versión aparecerá en «Compra con información clara».</p>
               <button className="inv-primary-button" disabled={busy}>
                 <Save size={15} />
                 Guardar información
@@ -688,8 +670,9 @@ export default function AdminCommerce({ tab, embedded = false }) {
               <PolicyLink>Consultar políticas publicadas</PolicyLink>
             </div>
             <small>
-              Los cambios de esta vista previa se publican cuando guardas la
-              información.
+              Aquí ves los datos comerciales. Para revisar cada política,
+              usa los cinco apartados editables y la vista previa de cada uno.
+              Los cambios se publican al guardar información.
             </small>
           </aside>
         </form>

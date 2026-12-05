@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import pool from "./db.js";
 import { seed } from "./seed.js";
 import { installCommerce, migrateCommerce, productRow } from "./commerce.js";
-import { POLICY_VERSION } from "../shared/commerce.js";
+import { effectivePolicyVersion } from "../shared/commerce.js";
 
 export const app = express();
 const origin =
@@ -122,11 +122,13 @@ app.post(
       fail(
         "Completa nombre, apellido y correo; contraseña de 8 caracteres como mínimo y máximo 72 bytes.",
       );
-    if (
-      req.body.acceptedTerms !== true ||
-      req.body.policyVersion !== POLICY_VERSION
-    )
+    const legalSettings = (
+      await pool.query("SELECT datos FROM store_settings WHERE id=1")
+    ).rows[0]?.datos || {};
+    if (req.body.acceptedTerms !== true)
       fail("Acepta los términos y el aviso de privacidad vigentes.");
+    if (req.body.policyVersion !== effectivePolicyVersion(legalSettings))
+      fail("Las políticas cambiaron. Revisa y acepta la versión actual.", 409);
     const h = await bcrypt.hash(password, 12);
     const q = await pool.query(
       `INSERT INTO usuarios(nombre,apellido,email,password_hash,consentimiento) VALUES($1,$2,$3,$4,$5) RETURNING id,nombre,apellido,email,rol AS role`,
@@ -136,11 +138,9 @@ app.post(
         email.trim().toLowerCase(),
         h,
         {
-          version: POLICY_VERSION,
+          version: effectivePolicyVersion(legalSettings),
           at: new Date().toISOString(),
-          settings: (
-            await pool.query("SELECT datos FROM store_settings WHERE id=1")
-          ).rows[0].datos,
+          settings: legalSettings,
         },
       ],
     );

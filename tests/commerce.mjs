@@ -288,7 +288,7 @@ try {
       items,
       address,
       acceptedTerms: true,
-      policyVersion: store.policyVersion,
+      policyVersion: (await call("/store")).body.policyVersion,
       checkoutKey: randomUUID(),
     };
   const q = await call("/quote", {
@@ -766,6 +766,56 @@ try {
   assert.equal(scannedBooking.scannedCount, 1);
   assert.equal(scannedBooking.tickets[0].status, "Escaneado");
   assert.ok(scannedBooking.tickets[0].scannedAt);
+  // Each policy editor maps to exactly the text returned to shoppers.
+  const originalPolicyStore = (await call("/store")).body;
+  assert.equal(originalPolicyStore.policies.length, 5);
+  const currentSettings = originalPolicyStore.settings;
+  const editedPolicyText = "El vivero confirma las condiciones de entrega antes del despacho. Los plazos son aproximados.";
+  const editedTerms = "Lee y acepta las condiciones actuales antes de confirmar tu pedido.";
+  const editedSettings = {
+    ...currentSettings,
+    policyContent: { terms: editedTerms, shipping: editedPolicyText },
+    shippingNotes: "Comunícate para consultar la disponibilidad de rutas.",
+  };
+  check(await call("/admin/settings", {
+    method: "PUT", cookie: otherCookie, body: editedSettings,
+  }), 403);
+  check(await call("/admin/settings", {
+    method: "PUT", cookie: c,
+    body: { ...editedSettings, policyContent: { unknownSection: "No permitido" } },
+  }), 400);
+  check(await call("/admin/settings", {
+    method: "PUT", cookie: c, body: editedSettings,
+  }), 200);
+  const changedPolicyStore = (await call("/store")).body;
+  assert.equal(changedPolicyStore.policies.find(p => p.id === "terms").body, editedTerms);
+  assert.equal(changedPolicyStore.policies.find(p => p.id === "shipping").body, editedPolicyText);
+  assert.equal(changedPolicyStore.policies.find(p => p.id === "payments").body,
+    originalPolicyStore.policies.find(p => p.id === "payments").body);
+  assert.equal(changedPolicyStore.settings.shippingNotes, editedSettings.shippingNotes);
+  assert.notEqual(changedPolicyStore.policyVersion, originalPolicyStore.policyVersion);
+  assert.ok(changedPolicyStore.settings.policyRevision > (currentSettings.policyRevision || 0));
+  check(await call("/register", {
+    method: "POST", body: { ...user, email: "consent-viejo@example.com",
+      policyVersion: originalPolicyStore.policyVersion },
+  }), 409);
+  check(await call("/register", {
+    method: "POST", body: { ...user, email: "consent-nuevo@example.com",
+      policyVersion: changedPolicyStore.policyVersion },
+  }), 201);
+  check(await call("/admin/settings", {
+    method: "PUT", cookie: c, body: editedSettings,
+  }), 200);
+  assert.equal((await call("/store")).body.policyVersion, changedPolicyStore.policyVersion);
+  check(await call("/admin/settings", {
+    method: "PUT", cookie: c,
+    body: { ...editedSettings, policyContent: {}, shippingNotes: currentSettings.shippingNotes || "" },
+  }), 200);
+  const restoredPolicyStore = (await call("/store")).body;
+  assert.equal(restoredPolicyStore.policies.find(p => p.id === "terms").body,
+    originalPolicyStore.policies.find(p => p.id === "terms").body);
+  assert.notEqual(restoredPolicyStore.policyVersion, changedPolicyStore.policyVersion);
+
   for (let i = 0; i < 10; i++)
     check(
       await call("/login", {
