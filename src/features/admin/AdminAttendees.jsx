@@ -17,7 +17,7 @@ const dateInCampeche = (value) => {
 const ticketLabels = [
   ["Escaneado", "scannedCount"],
   ["Vigente", "validCount"],
-  ["Vencido", "expiredCount"],
+  ["Evento finalizado (sin escanear)", "finishedCount"],
   ["Sin generar", "notIssuedCount"],
   ["Pendiente de pago", "pendingCount"],
 ];
@@ -25,7 +25,7 @@ const ticketLabels = [
 const classForStatus = (status) => ({
   "Escaneado": "scanned",
   "Vigente": "valid",
-  "Vencido": "expired",
+  "Evento finalizado (sin escanear)": "expired",
   "Sin generar": "unissued",
   "Pendiente de pago": "pending",
 }[status] || "neutral");
