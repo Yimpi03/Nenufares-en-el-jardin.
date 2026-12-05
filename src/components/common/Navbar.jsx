@@ -6,8 +6,10 @@ import UserProfileModal from './UserProfileModal';
 import './Navbar.css';
 import { dragCart } from './cartDrag';
 
-const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout }) => {
+const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout, brandSettings }) => {
   const text = useModuleText("Menú");
+  const logoMode = brandSettings?.brandLogoMode || "original";
+  const customLogo = logoMode === "custom" && brandSettings?.brandLogo;
 
   const cartButton = useRef(null);
   useEffect(() => dragCart(cartButton.current, 'nenufares-cart-position'), []);
@@ -33,11 +35,13 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout 
     <>
       <nav className="navbar">
         <a className="logo atelier-wordmark nj-official-logo" href="#" aria-label="Nenúfares en el Jardín, inicio">
-          <img src="/nenufares-monograma-limpio.svg" className="nj-official-logo-symbol" alt="" aria-hidden="true" width="48" height="64" />
-          <span className="nj-official-logo-type" aria-hidden="true">
+          {logoMode !== "hidden" && (customLogo
+            ? <img src={brandSettings.brandLogo} className="nj-custom-main-logo" alt="" aria-hidden="true" />
+            : <img src="/nenufares-monograma-limpio.svg" className="nj-official-logo-symbol" alt="" aria-hidden="true" width="48" height="64" />)}
+          {!customLogo && <span className="nj-official-logo-type" aria-hidden="true">
             <span className="nj-official-logo-name">Nenúfares</span>
             <span className="nj-official-logo-subname">en el Jardín</span>
-          </span>
+          </span>}
         </a>
         
         <ul id="store-navigation" className={`nav-links ${menuOpen?'is-mobile-open':''}`} onClick={()=>setMenuOpen(false)}>

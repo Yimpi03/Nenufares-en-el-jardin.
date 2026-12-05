@@ -15,7 +15,9 @@ const Footer = () => {
         {/* Columna 1: Logo y descripción */}
         <div className="footer-col-brand">
           <div className="footer-logo">
-            <span className="logo-aqua">{text("0")}  </span><span className="logo-flora">{text("1")} </span>
+            {store?.settings?.brandLogoMode === "custom" && store?.settings?.brandLogo
+              ? <img src={store.settings.brandLogo} alt="Nenúfares en el Jardín" className="nj-footer-brand-logo" />
+              : <><span className="logo-aqua">{text("0")}  </span><span className="logo-flora">{text("1")}</span></>}
           </div>
           <p className="footer-brand-desc">
             {text("2")} 

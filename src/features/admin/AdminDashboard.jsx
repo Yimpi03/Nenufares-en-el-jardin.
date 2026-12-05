@@ -1,4 +1,5 @@
 import ModuleTextEditor from "../../commerce/ModuleTextEditor";
+import BrandContactManager from "../../commerce/BrandContactManager";
 import { useState } from "react";
 import {
   Package,
@@ -102,7 +103,7 @@ const AdminDashboard = ({
           </button>
           <button className={`admin-nav-btn ${activeTab === "contacto" ? "active" : ""}`}
             onClick={() => setActiveTab("contacto")}>
-            Contacto y redes
+            Contacto, redes y logo
           </button>
         </nav>
 
@@ -114,7 +115,7 @@ const AdminDashboard = ({
       {/* CONTENIDO PRINCIPAL */}
       <main className="admin-main-content">
         {activeTab === "textos" && <ModuleTextEditor onNavigate={navigateFromTexts} />}
-        {activeTab === "contacto" && <ModuleTextEditor contactOnly />}
+        {activeTab === "contacto" && <BrandContactManager />}
         {activeTab === "clientes" && <AdminCommerce tab="clientes" />}
         {activeTab === "finanzas" && (
           <AdminStats ordersData={ordersData} productsData={productsData} />

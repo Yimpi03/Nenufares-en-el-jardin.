@@ -111,6 +111,66 @@ try {
   const otherCookie = (await call("/login", { method: "POST", body: other }))
     .cookie;
   await query("UPDATE usuarios SET rol='admin' WHERE id=$1", [u.id]);
+  // Social links: only business-approved HTTPS hosts and only admin writes.
+  const fb = "https://www.facebook.com/nenufares-de-prueba";
+  check(await call("/admin/module-text", {
+    method: "PUT", cookie: otherCookie,
+    body: { module: "Contacto y redes", texts: { "2": fb } },
+  }), 403);
+  check(await call("/admin/module-text", {
+    method: "PUT", cookie: c,
+    body: { module: "Contacto y redes", texts: { "2": "javascript:alert(1)" } },
+  }), 400);
+  check(await call("/admin/module-text", {
+    method: "PUT", cookie: c,
+    body: { module: "Contacto y redes", texts: { "2": "https://evil.example.com" } },
+  }), 400);
+  check(await call("/admin/module-text", {
+    method: "PUT", cookie: c,
+    body: { module: "Contacto y redes", texts: { "2": fb, "7": "https://x.com/nenufares_test" } },
+  }), 200);
+  let publicStore = (await call("/store")).body;
+  assert.equal(publicStore.settings.moduleText["Contacto y redes"]["2"], fb);
+  assert.equal(publicStore.settings.moduleText["Contacto y redes"]["7"], "https://x.com/nenufares_test");
+  check(await call("/admin/module-text", {
+    method: "PUT", cookie: c,
+    body: { module: "Contacto y redes", texts: {} },
+  }), 200);
+  publicStore = (await call("/store")).body;
+  assert.deepEqual(publicStore.settings.moduleText["Contacto y redes"], {});
+
+  // The main imagotype can be uploaded, hidden and restored independently of
+  // store information, with administrator permissions and image signatures.
+  const mainLogo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/H6sAAAAASUVORK5CYII=";
+  check(await call("/admin/brand-logo", {
+    method: "PUT", cookie: otherCookie,
+    body: { mode: "custom", image: mainLogo },
+  }), 403);
+  check(await call("/admin/brand-logo", {
+    method: "PUT", cookie: c,
+    body: { mode: "custom", image: "data:image/svg+xml;base64,PHN2Zy8+" },
+  }), 400);
+  check(await call("/admin/brand-logo", {
+    method: "PUT", cookie: c,
+    body: { mode: "custom", image: "data:image/png;base64,YWJj" },
+  }), 400);
+  check(await call("/admin/brand-logo", {
+    method: "PUT", cookie: c, body: { mode: "custom", image: mainLogo },
+  }), 200);
+  publicStore = (await call("/store")).body;
+  assert.equal(publicStore.settings.brandLogoMode, "custom");
+  assert.equal(publicStore.settings.brandLogo, mainLogo);
+  check(await call("/admin/brand-logo", {
+    method: "PUT", cookie: c, body: { mode: "hidden", image: "" },
+  }), 200);
+  publicStore = (await call("/store")).body;
+  assert.equal(publicStore.settings.brandLogoMode, "hidden");
+  assert.equal(publicStore.settings.brandLogo, "");
+  check(await call("/admin/brand-logo", {
+    method: "PUT", cookie: c, body: { mode: "original", image: "" },
+  }), 200);
+  assert.equal((await call("/store")).body.settings.brandLogoMode, "original");
+
   // Supplier logos are persistent and public only by name, category and image.
   const supplierLogo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/H6sAAAAASUVORK5CYII=';
   const supplierData = {

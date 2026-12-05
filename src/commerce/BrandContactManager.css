@@ -1,0 +1,60 @@
+.brand-manager {max-width:1220px;margin:0 auto;padding:clamp(12px,2vw,28px);color:#224835}
+.bc-header {padding:clamp(25px,3vw,43px);margin-bottom:24px;border-radius:19px;border:1px solid #d8e5d4;background:linear-gradient(125deg,#eff4e9,#fdfbf4);box-shadow:0 9px 28px #173f2810}
+.bc-header>span,.bc-overline {display:block;font-size:.7rem;font-weight:800;letter-spacing:.15em;color:#738b68}
+.bc-header h1 {font:500 clamp(2rem,3.1vw,3rem)/1.16 'Playfair Display',Georgia,serif;color:#194731;margin:10px 0}
+.bc-header p {max-width:880px;color:#687e70;line-height:1.6;margin:0}
+.bc-panel {background:#fffefa;border:1px solid #e2e9dd;border-radius:18px;padding:clamp(18px,2.7vw,32px);box-shadow:0 8px 26px #193f2b0d;margin-bottom:22px}
+.bc-section-header {display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:25px}
+.bc-section-header h2 {font:500 clamp(1.55rem,2.3vw,2.3rem)/1.2 'Playfair Display',Georgia,serif;color:#224b33;margin:8px 0}
+.bc-section-header p {color:#738474;margin:0;line-height:1.5;font-size:.9rem}
+.bc-section-header>svg {color:#678264;flex-shrink:0}
+.bc-group-heading {font-size:1rem;color:#2a523b;margin:20px 0 14px;padding-bottom:11px;border-bottom:1px solid #e7eade}
+.bc-contact-fields,.bc-network-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.bc-link-input {min-width:0;display:grid;gap:10px}
+.bc-contact-fields .bc-link-input {padding:16px;background:#f7f9f2;border:1px solid #e2e8de;border-radius:12px}
+.bc-field-heading {display:flex;align-items:center;gap:11px;color:#24513a;font-size:.91rem}
+.bc-brand-icon {display:grid;place-items:center;flex-shrink:0;width:41px;height:41px;border-radius:11px;border:1px solid #dfeadd;background:#edf3e8;color:#326244}
+.bc-input-line {display:flex;flex-wrap:wrap;gap:8px}
+.bc-input-line input {flex:1 1 200px;min-width:0;width:100%;min-height:43px;border-radius:8px;border:1px solid #d1dfd0;background:#fff;padding:10px 11px;font:inherit;font-size:.86rem;color:#214832}
+.bc-input-line input:focus-visible,.bc-logo-controls input:focus-visible {outline:3px solid #b8d6b4;outline-offset:2px}
+.bc-preview-link {display:inline-flex;align-items:center;gap:7px;font-size:.79rem;color:#176341;font-weight:650;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.bc-field-error {color:#9d3935;font-size:.78rem}
+.bc-hint {color:#738573;font-size:.8rem;line-height:1.6;margin:13px 0 22px}
+.bc-network-card {padding:15px;border-radius:13px;border:1px solid #e4e9df;background:#fbfcf8;min-width:0}
+.bc-network-card.is-open {background:#f7f9f4;border-color:#d1e1d1}
+.bc-network-empty {display:grid;grid-template-columns:auto 1fr;column-gap:11px;align-items:center;row-gap:8px}
+.bc-network-empty .bc-brand-icon {grid-row:span 2}
+.bc-network-empty strong {font-size:.9rem;color:#28523b}
+.bc-not-configured {font-size:.75rem;color:#8c9b8a}
+.bc-add-btn,.bc-remove-btn,.bc-logo-other-actions button {display:inline-flex;justify-content:center;align-items:center;gap:7px;background:#fff;border:1px solid #cedcc9;border-radius:8px;min-height:37px;padding:8px 12px;color:#285b3d;font:650 .79rem system-ui,sans-serif;cursor:pointer}
+.bc-add-btn {grid-column:1/-1;margin-top:6px}
+.bc-add-btn:hover,.bc-logo-other-actions button:hover {background:#e7f2e5}
+.bc-remove-btn {color:#9e5147;border-color:#efd1c8;background:#fff7f4}
+.bc-remove-btn:hover {background:#fae8e3}
+.bc-actions {border-top:1px solid #e4eade;padding-top:17px;margin-top:24px;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:12px}
+.bc-actions small {color:#7a8b7c;margin-right:auto}
+.bc-primary {display:inline-flex;align-items:center;gap:9px;justify-content:center;border:0;border-radius:9px;min-height:44px;padding:12px 17px;background:linear-gradient(130deg,#1d4d36,#296a4a);box-shadow:0 5px 13px #20533823;color:white;font-weight:700;cursor:pointer}
+.bc-primary:disabled {cursor:default;opacity:.55;box-shadow:none}
+.bc-success,.bc-error {display:flex;gap:9px;align-items:center;border-radius:9px;padding:12px 13px;font-size:.85rem}
+.bc-success {border:1px solid #d2e6cd;background:#eaf5e5;color:#316b40}
+.bc-error {border:1px solid #f0c9c3;background:#fff1ef;color:#a43b35}
+.bc-logo-workspace {display:grid;grid-template-columns:minmax(230px,.75fr) minmax(280px,1.25fr);gap:24px}
+.bc-logo-preview {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;min-height:220px;background:linear-gradient(140deg,#eff3e8,#faf9f1);border:1px dashed #bbcdb7;border-radius:15px;padding:20px;text-align:center}
+.bc-logo-preview>img {display:block;max-width:100%;max-height:155px;width:auto;height:auto;object-fit:contain}
+.bc-default-logo {display:flex;align-items:center;gap:12px;max-width:100%}
+.bc-default-logo img {width:55px;height:80px;object-fit:contain}
+.bc-logo-preview span {font:500 clamp(1.1rem,2vw,1.55rem) Georgia,serif;color:#205039}
+.bc-logo-preview em {display:block;font-size:.8em}
+.bc-logo-preview>small {font-size:.75rem;color:#738977}
+.bc-logo-controls {display:flex;flex-direction:column;align-items:flex-start;gap:13px;min-width:0}
+.bc-upload-button {display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:12px 16px;border-radius:9px;background:#20523a;color:white;cursor:pointer;font-weight:700;font-size:.88rem}
+.bc-upload-button:hover {background:#2a694b}
+.bc-file-input {max-width:100%;font-size:.76rem;color:#617765}
+.bc-file-input::file-selector-button {display:none}
+.bc-logo-controls p {color:#788675;line-height:1.6;font-size:.84rem;margin:0}
+.bc-logo-other-actions {display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.bc-logo-other-actions button:last-child {color:#9e473f;border-color:#ebd1c9}
+.bc-logo-controls .bc-actions {width:100%;margin-top:auto}
+.brand-manager button:focus-visible,.brand-manager a:focus-visible,.brand-manager label:focus-visible {outline:3px solid #b9aa67;outline-offset:3px}
+@media(max-width:850px){.bc-contact-fields,.bc-network-grid,.bc-logo-workspace{grid-template-columns:1fr}}
+@media(max-width:520px){.brand-manager{padding:8px}.bc-panel{padding:17px}.bc-actions .bc-primary{flex:1 1 100%}.bc-logo-workspace{gap:16px}}

@@ -174,3 +174,30 @@ html{scroll-padding-top:110px}body{background:#f8f7f1;color:#2c493a;font-family:
   .navbar .nj-official-logo-name { font-size: 18px; }
   .navbar .nj-official-logo-subname { font-size: 15px; }
 }
+
+
+/* Imagotipo administrado sin distorsión ni repetición del nombre. */
+.navbar .nj-custom-main-logo {
+  display: block;
+  width: auto;
+  height: 64px;
+  max-width: min(260px, 35vw);
+  object-fit: contain;
+  object-position: left center;
+  flex-shrink: 1;
+}
+.site-footer .nj-footer-brand-logo {
+  width: auto;
+  height: auto;
+  max-height: 92px;
+  max-width: min(100%, 270px);
+  object-fit: contain;
+  object-position: left center;
+  display: block;
+}
+@media (max-width: 850px) {
+  .navbar .nj-custom-main-logo { height: 54px; max-width: min(190px, 35vw); }
+}
+@media (max-width: 600px) {
+  .navbar .nj-custom-main-logo { height: 46px; max-width: min(160px, 40vw); }
+}

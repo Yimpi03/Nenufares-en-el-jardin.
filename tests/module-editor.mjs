@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { moduleText } from "../shared/module-text.js";
+import { publicContactHref, contactPlatforms } from "../shared/contact-links.js";
 import { editorModules, editableModules, editorFields } from "../src/commerce/moduleEditorConfig.js";
 
 for (const name of editableModules) {
@@ -30,4 +31,18 @@ for (const key of ["0", "1"]) {
   assert.ok(!editorFields("Menú").some(field => field.key === key),
     "La marca gráfica actual no se modifica en el editor de textos");
 }
+assert.equal(contactPlatforms.length, 8);
+assert.equal(publicContactHref("https://www.facebook.com/nenufares", 2), "https://www.facebook.com/nenufares");
+assert.equal(publicContactHref("https://www.instagram.com/vivero", 3), "https://www.instagram.com/vivero");
+assert.equal(publicContactHref("https://x.com/nenufares", 7), "https://x.com/nenufares");
+assert.equal(publicContactHref("+52 999 123 4567", 4), "https://wa.me/529991234567");
+assert.equal(publicContactHref("correo@example.com", 1), "mailto:correo@example.com");
+assert.equal(publicContactHref("http://www.facebook.com/nenufares", 2), "");
+assert.equal(publicContactHref("https://facebook.com.evil.com", 2), "");
+assert.equal(publicContactHref("https://evil.com@facebook.com:444/abc", 2), "");
+assert.equal(publicContactHref("javascript:alert(1)", 2), "");
+assert.equal(publicContactHref("https://www.instagram.com/no-es-facebook", 2), "");
+assert.equal(publicContactHref("", 3), "");
+assert.ok(Object.hasOwn(moduleText["Contacto y redes"], "7"));
+
 console.log("PASS: editor de contenido, secciones, claves, etiquetas y vistas previas coherentes.");
