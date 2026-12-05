@@ -334,7 +334,7 @@ try {
   check(beforeEntry, 200);
   const ticketRow = beforeEntry.body.find(r => r.id === reserve.body.id);
   assert.equal(ticketRow.tickets.length, 3);
-  assert.equal(ticketRow.validCount + ticketRow.expiredCount, 3);
+  assert.equal(ticketRow.validCount + ticketRow.finishedCount, 3);
   assert.equal(ticketRow.scannedCount, 0);
   assert.ok(ticketRow.reservedAt);
   assert.ok(ticketRow.purchasedAt); // Free registration is its purchase/registration time.
@@ -399,7 +399,7 @@ try {
   assert.equal(afterTicket.scannedCount, 1);
   assert.ok(afterTicket.tickets[0].scannedAt);
   assert.equal(afterTicket.tickets[0].status, "Escaneado");
-  assert.equal(afterTicket.validCount + afterTicket.expiredCount, 2);
+  assert.equal(afterTicket.validCount + afterTicket.finishedCount, 2);
   // The account can recover the event name and its published time with new QR codes.
   const freeTickets = await call(`/reservations/${reserve.body.id}/tickets`, {
     method: "POST",
@@ -655,7 +655,7 @@ try {
   check(paidTickets, 200);
   assert.equal(paidTickets.body.ticketIds.length, 1);
   const newlyIssued = (await call("/attendees", { cookie: c })).body.find(r => r.id === pr.body.id);
-  assert.equal(newlyIssued.validCount + newlyIssued.expiredCount, 1);
+  assert.equal(newlyIssued.validCount + newlyIssued.finishedCount, 1);
   assert.equal(newlyIssued.notIssuedCount, 0);
   check(
     await call("/admin/tickets/consume", {
