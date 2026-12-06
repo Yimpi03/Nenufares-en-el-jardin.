@@ -38,6 +38,8 @@ const AdminEvents = ({ eventsData, setEventsData }) => {
       endTime: ev.endTime || ev.time?.match(/\d{2}:\d{2}/g)?.[1] || '',
       time: ev.time || '',
       location: ev.location || '',
+      modality: ev.modality || 'presencial',
+      platform: ev.platform || 'Facebook Live',
       price: ev.numericPrice ?? (typeof ev.price === 'string' ? ev.price.replace(' MXN', '').replace('$', '') : (ev.price || '')),
       capacity: ev.capacity || '',
       description: ev.description || '',
@@ -70,6 +72,8 @@ const AdminEvents = ({ eventsData, setEventsData }) => {
     const eventPayload = {
       id: editingId ? editingId : Date.now(),
       ...formData,
+      modality:formData.modality||'presencial',
+      location:formData.modality==='virtual'?(formData.platform||'Facebook Live'):formData.location,
       day, month:months[Number(month)-1], year,
       time:formData.startTime+' – '+formData.endTime+' hrs',
       price: formattedPrice,
@@ -138,8 +142,8 @@ const AdminEvents = ({ eventsData, setEventsData }) => {
 
             <div className="ae-row">
               <div className="ae-field">
-                <label>Ubicación</label>
-                <input type="text" name="location" placeholder="Ej: Vivero Pomuch" value={formData.location} onChange={handleChange} required />
+                <label>Modalidad</label><select name="modality" value={formData.modality||'presencial'} onChange={handleChange}><option value="presencial">Presencial</option><option value="virtual">Virtual</option></select>
+                {formData.modality==='virtual'?<><label>Plataforma</label><select name="platform" value={formData.platform||'Facebook Live'} onChange={handleChange}><option>Facebook Live</option><option>Zoom</option><option>Google Meet</option><option>Otra plataforma</option></select></>:<><label>Ubicación</label><input type="text" name="location" placeholder="Ej: Vivero Pomuch" value={formData.location} onChange={handleChange} required/></>}
               </div>
               <div className="ae-field">
                 <label>Precio (MXN)</label>
