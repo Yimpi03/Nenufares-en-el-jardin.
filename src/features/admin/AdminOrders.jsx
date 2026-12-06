@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bell, CalendarClock, CheckCircle2, Circle, Clock3, Package, Search, Truck } from "lucide-react";
+import { CalendarClock, CheckCircle2, Circle, Clock3, Package, Search, Truck } from "lucide-react";
 import { api, updated } from "../../api";
 import { downloadWorkbook } from "./download-workbook";
 import { money } from "../../../shared/commerce";
@@ -39,7 +39,7 @@ function PickupEditor({ order, disabled, onSave }) {
           placeholder="Ej. Presentar folio de compra y acudir al área de atención." disabled={disabled || completed}/>
       </label>
       {!completed && <button type="submit" disabled={disabled || !date || !time}>
-        <Bell size={15}/> Guardar fecha y notificar al cliente
+        <CalendarClock size={15}/> Guardar fecha y hora de recolección
       </button>}
     </form>
     {!completed && existing.pickupDate && <button type="button" className="delivery-complete-btn"
@@ -83,7 +83,7 @@ function ShipmentEditor({ order, method, disabled, onSave }) {
         placeholder={local ? "Ej. El repartidor saldrá en el turno vespertino." : "Ej. Se entregó el paquete a la sucursal de paquetería."}
         disabled={disabled || completed}/>
     </label>
-    {!completed && <button type="submit" disabled={disabled}><Bell size={15}/> Guardar actualización y notificar</button>}
+    {!completed && <button type="submit" disabled={disabled}><CheckCircle2 size={15}/> Guardar estado del envío</button>}
     {completed && <p className="delivery-done"><CheckCircle2 size={16}/> Entrega confirmada.</p>}
   </form>;
 }
@@ -99,7 +99,7 @@ export default function AdminOrders({ ordersData = [], initialFilter = "all" }) 
     setBusy(true); setError(""); setNotice("");
     try {
       const saved = await api("/admin/orders/" + id + "/delivery", {method:"POST",body});
-      setNotice(saved.changed ? "Información guardada. Se creó un aviso en la cuenta del cliente." : "No hubo cambios que notificar.");
+      setNotice(saved.changed ? "Cambios guardados. El cliente podrá consultarlos en Mi perfil → Mis pedidos." : "No hubo cambios que guardar.");
       updated();
     } catch(e) { setError(e.message); }
     finally { setBusy(false); }
@@ -137,7 +137,7 @@ export default function AdminOrders({ ordersData = [], initialFilter = "all" }) 
 
   return <section className="commerce-panel admin-deliveries">
     <h2>Pedidos, pagos y entregas</h2>
-    <p>Desde aquí confirmas la fecha de recolección, actualizas el seguimiento de las entregas y avisas al cliente dentro de su cuenta. No se envían correos ni se generan reembolsos automáticamente.</p>
+    <p>Desde aquí asignas la fecha y hora de recolección y actualizas el seguimiento. Los cambios se reflejan en Mi perfil → Mis pedidos del cliente, sin notificaciones adicionales.</p>
     <div className="delivery-admin-summary">
       <div><strong>{ordersData.length}</strong><span>Pedidos registrados</span></div>
       <div><strong>{purchases.length}</strong><span>Pagos confirmados</span></div>
