@@ -32,6 +32,11 @@ const AdminDashboard = ({
 }) => {
   const [activeTab, setActiveTab] = useState("pedidos");
   const [inventoryTab, setInventoryTab] = useState("productos");
+  const [orderEntryFilter, setOrderEntryFilter] = useState("all");
+  const goToPickupOrders = () => {
+    setOrderEntryFilter("pickup");
+    setActiveTab("pedidos");
+  };
   const navigateFromTexts = ({ tab, subtab }) => {
     if (tab === "inventario") setInventoryTab(subtab || "productos");
     setActiveTab(tab);
@@ -57,7 +62,7 @@ const AdminDashboard = ({
         <nav className="admin-nav">
           <button
             className={`admin-nav-btn ${activeTab === "pedidos" ? "active" : ""}`}
-            onClick={() => setActiveTab("pedidos")}
+            onClick={() => { setOrderEntryFilter("all"); setActiveTab("pedidos"); }}
           >
             <Package size={18} /> Gestión de Pedidos
           </button>
@@ -122,11 +127,11 @@ const AdminDashboard = ({
         )}
 
         {activeTab === "pedidos" && (
-          <AdminOrders ordersData={ordersData} setOrdersData={setOrdersData} />
+          <AdminOrders key={orderEntryFilter} initialFilter={orderEntryFilter} ordersData={ordersData} setOrdersData={setOrdersData} />
         )}
 
         {activeTab === "inventario" && (
-          <InventoryWorkspace key={inventoryTab} initialTab={inventoryTab} productsData={productsData} />
+          <InventoryWorkspace key={inventoryTab} initialTab={inventoryTab} productsData={productsData} onManagePickups={goToPickupOrders} />
         )}
 
         {activeTab === "eventos" && (
