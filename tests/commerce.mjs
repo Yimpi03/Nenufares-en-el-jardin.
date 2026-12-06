@@ -59,6 +59,10 @@ try {
   const store = (await call("/store")).body;
   assert.equal(store.shipping.length, 2); // Solo local y recoger peces; DHL y Correos sin tarifa.
   assert.equal(store.shipping.some(m => m.id === "air"), false);
+  const availablePickup = store.shipping.find(m => m.id === "pickup");
+  assert.equal(availablePickup?.cost, 0);
+  assert.equal(availablePickup?.quoteRequired, false);
+  assert.deepEqual(availablePickup?.families, ["fish"]);
   assert.equal(store.paymentsEnabled, false);
   assert.equal(store.packages[0].stock, 0);
   const user = {
@@ -244,6 +248,14 @@ try {
     method: 'PUT', cookie: c, body: { upserts: [], deleted: [supplierData.id] },
   }), 200);
   const methods = (await call("/admin/commerce",{ cookie:c })).body.shipping;
+  const pickup = methods.find(m => m.id === "pickup");
+  check(await call("/admin/shipping/pickup", {
+    method: "PUT", cookie:c, body:{...pickup,enabled:false},
+  }),400);
+  check(await call("/admin/shipping/pickup", {
+    method: "PUT", cookie:c, body:{...pickup,cost:50},
+  }),400);
+  assert.equal((await call("/store")).body.shipping.find(m => m.id === "pickup")?.cost,0);
   for (const id of ["local", "national"]) {
     const m = methods.find((x) => x.id === id);
     check(
