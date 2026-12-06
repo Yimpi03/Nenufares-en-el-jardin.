@@ -167,9 +167,3 @@
 
 .cart-btn-wrapper { touch-action:none; user-select:none; z-index:50; }
 .navbar:has(.cart-btn-wrapper[style*="position: fixed"]) { backdrop-filter:none; }
-
-
-.account-notifications-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:40px;min-height:40px;border-radius:999px;border:1px solid #cbdac7;background:#f9fcf6;color:#28553b;cursor:pointer;padding:7px}
-.account-notifications-trigger:hover{background:#ebf5e7}
-.account-notifications-trigger:focus-visible{outline:2px solid #417b50;outline-offset:3px}
-.account-unread-count{position:absolute;top:-6px;right:-7px;border-radius:999px;background:#b35638;color:#fff;font:700 10px system-ui,sans-serif;padding:3px 5px;min-width:18px;text-align:center;box-shadow:0 1px 5px #0002}
