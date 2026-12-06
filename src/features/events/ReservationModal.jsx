@@ -12,7 +12,7 @@ export default function ReservationModal({isOpen,onClose,event}){
  const close=()=>{if(busy)return;setTickets(1);setNombre('');setTelefono('');setResult(null);setError('');onClose();};
  const pay=async()=>{if(busy||!result?.id)return;setBusy(true);setError('');try{const path=store?.paymentProvider==='clip'?'/clip/checkout/reservation/':'/payments/reservation/';const payment=await api(path+result.id,{method:'POST'});if(!payment.url)throw new Error('No se recibió un enlace de pago.');window.location.assign(payment.url);}catch(e){setError(e.message);}finally{setBusy(false);}};
  const submit=async e=>{e.preventDefault();if(busy)return;setBusy(true);setError('');try{const r=await api('/reservations',{method:'POST',body:{eventId:event.id,tickets,nombre,telefono}});setResult(r);updated();}catch(e){setError(e.message);if(e.message.includes('sesión')){onClose();window.dispatchEvent(new CustomEvent('nenufares:auth-required'));}}finally{setBusy(false);}};
- const total = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(event.numericPrice*tickets);
+ const total = new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(result?.total ?? event.numericPrice*tickets);
  return <div className="res-modal-overlay"><div className="res-modal-container booking-redesign" role="dialog" aria-modal="true" aria-labelledby="booking-title">
  <button type="button" className="res-close-btn" aria-label="Cerrar reservación" disabled={busy} onClick={close}><X/></button>
  <aside className="res-info-side"><div className="booking-photo"><CatalogImage image={event.image} title={event.title} kind="event"/></div>
@@ -29,7 +29,7 @@ export default function ReservationModal({isOpen,onClose,event}){
  <div className="form-group"><label htmlFor="booking-phone">Teléfono de contacto (opcional)</label><input id="booking-phone" type="tel" autoComplete="tel" maxLength={40} value={telefono} onChange={e=>setTelefono(e.target.value)} placeholder="Para avisos sobre el evento"/></div>
  <div className="form-group"><label htmlFor="booking-count">Cantidad de boletos *</label><input id="booking-count" type="number" min={1} max={Math.min(100,event.remaining??100)} required value={tickets} onChange={e=>setTickets(Number(e.target.value))}/></div>
  <div className="booking-total"><span>Total · {tickets} boleto(s)</span><strong>{total} MXN</strong></div>
- <button className="btn-submit-reserva" disabled={busy||event.remaining===0||!nombre.trim()}>{busy?'Registrando…':event.numericPrice===0?'Confirmar reservación':'Continuar al pago'}</button>
+ <button className="btn-submit-reserva" disabled={busy||event.finished||event.remaining===0||!nombre.trim()}>{busy?'Registrando…':event.numericPrice===0?'Confirmar reservación':'Continuar al pago'}</button>
  <p className="booking-security"><ShieldCheck size={17}/> {event.numericPrice===0?'Entrada gratuita.':'Pago seguro. Recibe tus boletos QR al confirmar el pago.'}</p></form>}
  </div></div></div>;
 }
