@@ -3,18 +3,13 @@ import { api } from '../../api';
 import Tickets from '../../commerce/Tickets';
 import {
   X, MapPin, Package, Truck, CheckCircle2, Circle, Ticket,
-  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle, Trash2
+  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle, Trash2, Bell
 } from 'lucide-react';
+import { deliveryFilters, deliveryType, orderDeliveryMethods, orderMatchesDelivery,
+  shipmentSteps, shipmentStage, shipmentStepLabel } from '../../../shared/delivery.js';
 import './UserProfileModal.css';
 
 const emptyAddress = { street: '', colony: '', city: '', zip: '' };
-const progressSteps = ['Preparación', 'En camino', 'Entregado'];
-
-const getProgress = (status) => {
-  if (status === 'Entregado') return 3;
-  if (status === 'Enviado' || status === 'En camino') return 2;
-  return 1;
-};
 const isCanceled = (status) => status === 'Cancelado';
 const isPaid = (order) => order.paymentStatus === 'approved';
 const prettyDate = (date) => {
@@ -41,11 +36,14 @@ export default function UserProfileModal({
   const [ticketsByReservation, setTicketsByReservation] = useState({});
   const [expandedReservation, setExpandedReservation] = useState(null);
   const [reservationFilter, setReservationFilter] = useState('activas');
+  const [deliveryFilter, setDeliveryFilter] = useState('all');
+  const [notifications, setNotifications] = useState([]);
 
   const refreshData = useCallback(async () => {
-    const [o, a, r] = await Promise.all([
-      api('/orders'), api('/address'), api('/my-reservations')
+    const [o, a, r, n] = await Promise.all([
+      api('/orders'), api('/address'), api('/my-reservations'), api('/notifications')
     ]);
+    setNotifications(Array.isArray(n) ? n : []);
     setOrders(Array.isArray(o) ? o : []);
     setReservations(Array.isArray(r) ? r : []);
     const nextAddress = { ...emptyAddress, ...(a || {}) };
@@ -61,7 +59,13 @@ export default function UserProfileModal({
     refreshData().catch(e => setError(e.message)).finally(() => setLoading(false));
     const onUpdate = () => refreshData().catch(e => setError(e.message));
     window.addEventListener('nenufares:updated', onUpdate);
-    return () => window.removeEventListener('nenufares:updated', onUpdate);
+    window.addEventListener('focus', onUpdate);
+    const interval = window.setInterval(onUpdate, 45000);
+    return () => {
+      window.removeEventListener('nenufares:updated', onUpdate);
+      window.removeEventListener('focus', onUpdate);
+      window.clearInterval(interval);
+    };
   }, [isOpen, initialTab, refreshData]);
 
   useEffect(() => {
@@ -82,6 +86,15 @@ export default function UserProfileModal({
 
   const paidOrders = orders.filter(o => isPaid(o) || isCanceled(o.status));
   const unpaidOrders = orders.filter(o => !isPaid(o) && !isCanceled(o.status));
+  const shownPaidOrders = paidOrders.filter(o => orderMatchesDelivery(o, deliveryFilter));
+  const unreadNotifications = notifications.filter(n => !n.readAt).length;
+  const readNotification = (notification) => run(async () => {
+    if (!notification.readAt) {
+      await api('/notifications/' + notification.id + '/read', { method: 'POST' });
+      await refreshData();
+      window.dispatchEvent(new Event('nenufares:updated'));
+    }
+  });
 
   const run = async (fn) => {
     setBusy(true);
@@ -167,6 +180,7 @@ export default function UserProfileModal({
 
   const tabs = [
     { id: 'orders', label: 'Mis pedidos', Icon: Package },
+    { id: 'notifications', label: 'Notificaciones', Icon: Bell },
     { id: 'address', label: 'Mis direcciones', Icon: MapPin },
     { id: 'reservations', label: 'Mis reservaciones', Icon: Ticket }
   ];
@@ -193,7 +207,7 @@ export default function UserProfileModal({
               className={'profile-tab-btn' + (activeTab === id ? ' active' : '')}
               onClick={() => { setActiveTab(id); setError(''); setNotice(''); }}
               aria-current={activeTab === id ? 'page' : undefined}
-            ><Icon size={19}/>{label}</button>)}
+            ><Icon size={19}/>{label}{id === 'notifications' && unreadNotifications > 0 && <span className="profile-tab-unread" aria-label={String(unreadNotifications) + ' avisos nuevos'}>{unreadNotifications}</span>}</button>)}
           </nav>
           <button type="button" className="btn-logout-header" onClick={() => { onLogout?.(); onClose(); }}>
             <LogOut size={18}/> Cerrar sesión
@@ -208,42 +222,90 @@ export default function UserProfileModal({
           {activeTab === 'orders' && <section className="profile-tab-pane" aria-label="Mis pedidos">
             <div className="profile-pane-header">
               <h2>Mis pedidos</h2>
-              <p>Consulta los productos de cada compra y el estado de su entrega.</p>
+              <p>Filtra por modalidad y consulta la recolección o las cuatro etapas de tus envíos. Los avisos importantes también aparecen en Notificaciones.</p>
             </div>
-            {!loading && paidOrders.length === 0 && <p className="profile-empty">Todavía no hay pedidos con pago confirmado.</p>}
+            <div className="profile-delivery-filters" aria-label="Filtrar pedidos por modalidad de entrega">
+              {deliveryFilters.map(option => <button key={option.id} type="button" disabled={option.disabled}
+                className={deliveryFilter === option.id ? 'selected' : ''}
+                aria-pressed={deliveryFilter === option.id} onClick={() => setDeliveryFilter(option.id)}>
+                {option.label}
+              </button>)}
+            </div>
+            {!loading && shownPaidOrders.length === 0 && <p className="profile-empty">
+              {paidOrders.length ? 'No tienes pedidos en esta modalidad.' : 'Todavía no hay pedidos con pago confirmado.'}
+            </p>}
             <div className="orders-list">
-              {paidOrders.map(order => {
+              {shownPaidOrders.map(order => {
                 const canceled = isCanceled(order.status) || order.shippingCancelled === true;
-                const step = getProgress(order.status);
                 const items = Array.isArray(order.items) ? order.items : [];
-                return <article className={"order-card" + (canceled ? " order-card--cancelled" : "")} key={order.id}>
+                const methods = orderDeliveryMethods(order);
+                return <article className={'order-card' + (canceled ? ' order-card--cancelled' : '')} key={order.id}>
                   <div className="order-card-header">
                     <div><h3>Pedido #{order.id}</h3><span className="order-date">{order.date || prettyDate(order.purchasedAt)}</span></div>
-                    <span className={'order-status-badge ' + (canceled ? 'status-cancelled' : 'status-' + step)}>
-                      {canceled ? <AlertCircle size={16}/> : step === 2 ? <Truck size={16}/> : <CheckCircle2 size={16}/>}
-                      {canceled ? (order.shippingCancelled ? 'Envío cancelado' : 'Pedido cancelado') : progressSteps[step - 1] === 'Preparación' ? 'En preparación' : progressSteps[step - 1]}
+                    <span className={'order-status-badge ' + (canceled ? 'status-cancelled' : 'status-1')}>
+                      {canceled ? <AlertCircle size={16}/> : <Package size={16}/>}
+                      {canceled ? (order.shippingCancelled ? 'Envío cancelado' : 'Pedido cancelado') : 'Pago confirmado'}
                     </span>
                   </div>
                   <div className="profile-product-list">
-                    {items.map((item, index) => <div className="profile-product-line" key={(item.id || item.title || 'item') + '-' + index}>
+                    {items.map((item,index) => <div className="profile-product-line" key={(item.id || item.title || 'item') + '-' + index}>
                       <span>{item.title || 'Producto'}</span><strong>Cantidad: {item.quantity}</strong>
                     </div>)}
                   </div>
                   {canceled
-                    ? <p className="profile-cancel-notice" role="status"><AlertCircle size={17}/> {order.shippingCancelled
-                      ? 'El administrador canceló la gestión del envío en la tienda. Si el transportista ya recibió el paquete, contacta al negocio para confirmar su situación. Esta acción no realiza un reembolso.'
-                      : 'El administrador canceló este pedido. Su envío no continuará. Si ya estaba pagado, consulta con el negocio el proceso de reembolso.'}</p>
-                    : <div className="tracking-section" aria-label={'Estado de entrega: ' + progressSteps[step - 1]}>
-                        <div className="tracking-steps">
-                          {progressSteps.map((label, index) => {
-                            const isDone = index + 1 <= step;
-                            return <div className={'t-step' + (isDone ? ' completed' : '')} key={label}>
-                              <span>{isDone ? <CheckCircle2 size={17}/> : <Circle size={15}/>}</span>
-                              <small>{label}</small>
-                            </div>;
-                          })}
-                        </div>
-                      </div>}
+                    ? <p className="profile-cancel-notice" role="status"><AlertCircle size={17}/>
+                      {order.shippingCancelled
+                        ? 'El administrador canceló la gestión del envío en la tienda. Esto no significa que el pago se haya reembolsado. Contacta al vivero para recibir información.'
+                        : 'El pedido fue cancelado. Consulta con el vivero el proceso de reembolso, si corresponde.'}
+                      </p>
+                    : <div className="profile-fulfillment-list">
+                      {methods.map(method => {
+                        if (method.id === 'pickup') {
+                          const pick = order.delivery?.pickup;
+                          return <div className="profile-fulfillment-card" key={method.id}>
+                            <div className="profile-fulfillment-heading"><MapPin size={18}/><strong>Recoger en sucursal</strong></div>
+                            {pick?.collected
+                              ? <p className="profile-delivery-complete"><CheckCircle2 size={17}/> Tu recolección fue completada.</p>
+                              : pick?.pickupDate
+                                ? <div className="profile-scheduled-pickup">
+                                    <p className="profile-pickup-confirmed"><CheckCircle2 size={17}/> Fecha y hora asignadas por el vivero</p>
+                                    <strong>{prettyDate(pick.pickupDate + 'T12:00:00-06:00')}</strong>
+                                    <strong>{pick.pickupTime} h</strong>
+                                    {pick.pickupNote && <p>{pick.pickupNote}</p>}
+                                  </div>
+                                : <div className="profile-pickup-pending">
+                                    <Clock3 size={19}/>
+                                    <div><strong>Fecha y hora por confirmar</strong>
+                                      <p>El vivero puede tardar hasta 24 horas después de confirmar tu pago en asignar la fecha y hora de recolección de tus peces. Revísalas aquí y en Notificaciones.</p>
+                                    </div>
+                                  </div>}
+                          </div>;
+                        }
+                        if (method.id === 'air') return <div className="profile-fulfillment-card" key={method.id}>
+                          <p className="profile-pickup-pending">El envío aéreo no está habilitado. Contacta al vivero si se trata de una compra anterior.</p>
+                        </div>;
+                        const stage = shipmentStage(order,method.id);
+                        const current = shipmentSteps.findIndex(item => item.id === stage);
+                        const local = deliveryType(method.id) === 'local';
+                        const tracking = order.delivery?.shipments?.[method.id] || {};
+                        return <div className="profile-fulfillment-card" key={method.id}>
+                          <div className="profile-fulfillment-heading"><Truck size={18}/><strong>{method.label || (local ? 'Envío local' : 'Envío nacional')}</strong></div>
+                          <p className="profile-shipping-stage">Estado: <strong>{shipmentStepLabel(stage,local)}</strong></p>
+                          <div className="tracking-section" aria-label={'Seguimiento: ' + shipmentStepLabel(stage,local)}>
+                            <div className="tracking-steps profile-four-steps">
+                              {shipmentSteps.map((step,index) => <div className={'t-step' + (index <= current ? ' completed' : '')} key={step.id}>
+                                <span>{index <= current ? <CheckCircle2 size={17}/> : <Circle size={15}/>}</span>
+                                <small>{shipmentStepLabel(step.id,local)}</small>
+                              </div>)}
+                            </div>
+                          </div>
+                          {tracking.trackingNumber && !local && <p className="profile-tracking-number">Guía de seguimiento: <strong>{tracking.trackingNumber}</strong></p>}
+                          {tracking.shippingNote && <p className="profile-shipping-note">{tracking.shippingNote}</p>}
+                          {tracking.updatedAt && <p className="profile-tracking-updated">Actualizado: {new Date(tracking.updatedAt).toLocaleString('es-MX',{timeZone:'America/Merida'})}</p>}
+                          {order.estimatedDelivery && <p className="profile-shipping-estimate">Entrega estimada: {order.estimatedDelivery.from} a {order.estimatedDelivery.to}. No es una fecha garantizada.</p>}
+                        </div>;
+                      })}
+                    </div>}
                   {order.status === 'Entregado' && !order.shippingCancelled && <div className="profile-remove-row">
                     <button type="button" disabled={busy} className="profile-remove-btn" onClick={() => hideOrder(order)}>
                       <Trash2 size={15}/> Eliminar de mis pedidos
@@ -254,12 +316,34 @@ export default function UserProfileModal({
             </div>
             {!loading && unpaidOrders.length > 0 && <div className="profile-awaiting-payment">
               <h3>Compras por finalizar</h3>
-              <p>Estas compras aún no tienen un pago confirmado. No se muestran como pedidos en preparación.</p>
+              <p>Estas compras no tienen un pago confirmado, así que todavía no se programan ni se preparan.</p>
               {unpaidOrders.map(order => <div className="profile-awaiting-row" key={order.id}>
                 <span>Compra #{order.id}</span>
-                <button type="button" disabled={busy} onClick={() => pay('order', order.id)}>Completar pago</button>
+                <button type="button" disabled={busy} onClick={() => pay('order',order.id)}>Completar pago</button>
               </div>)}
             </div>}
+          </section>}
+
+          {activeTab === 'notifications' && <section className="profile-tab-pane" aria-label="Notificaciones">
+            <div className="profile-pane-header">
+              <h2>Notificaciones {unreadNotifications > 0 && <span className="profile-notification-count">{unreadNotifications} nuevas</span>}</h2>
+              <p>Te avisaremos aquí cuando el vivero programe una recolección o actualice tus envíos. Los avisos se conservan en tu cuenta, aunque cierres la página.</p>
+            </div>
+            {!loading && notifications.length === 0 && <p className="profile-empty">Todavía no tienes notificaciones de tus pedidos.</p>}
+            <div className="profile-notifications-list">
+              {notifications.map(n => <article className={'profile-notification' + (!n.readAt ? ' unread' : '')} key={n.id}>
+                <div className="profile-notification-icon"><Bell size={18}/></div>
+                <div className="profile-notification-content">
+                  <h3>{n.title}</h3>
+                  <p>{n.message}</p>
+                  <small>{new Date(n.createdAt).toLocaleString('es-MX',{timeZone:'America/Merida'})}</small>
+                  <div className="profile-notification-actions">
+                    {!n.readAt && <button type="button" disabled={busy} onClick={() => readNotification(n)}>Marcar como leída</button>}
+                    {n.orderId && <button type="button" onClick={() => { setDeliveryFilter('all');setActiveTab('orders'); }}>Ver mis pedidos</button>}
+                  </div>
+                </div>
+              </article>)}
+            </div>
           </section>}
 
           {activeTab === 'reservations' && <section className="profile-tab-pane" aria-label="Mis reservaciones">
