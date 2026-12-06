@@ -160,7 +160,7 @@ export default function AdminOrders({ ordersData = [] }) {
     {notice && <p className="delivery-admin-success" role="status">{notice}</p>}
     {!filteredOrders.length && <p className="delivery-admin-empty">No hay pedidos para este filtro.</p>}
     {filteredOrders.map(order => {
-      const methods = orderDeliveryMethods(order);
+      const methods = orderDeliveryMethods(order).filter(method => filter === "all" || deliveryType(method.id) === filter);
       const locked = busy || order.paymentStatus !== "approved" || order.status === "Cancelado" ||
         order.status === "Entregado" || Boolean(order.shippingCancelled);
       return <article className="delivery-order-card" key={order.id}>
