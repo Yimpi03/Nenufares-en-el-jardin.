@@ -36,7 +36,7 @@ const tabs = [
     description: "Información comercial y atención al cliente",
   },
 ];
-export default function InventoryWorkspace({ productsData = [], initialTab = "productos" }) {
+export default function InventoryWorkspace({ productsData = [], initialTab = "productos", onManagePickups }) {
   const [active, setActive] = useState(initialTab),
     [visited, setVisited] = useState([initialTab]);
   const select = (id) => {
@@ -121,7 +121,7 @@ export default function InventoryWorkspace({ productsData = [], initialTab = "pr
             (id === "productos" ? (
               <AdminInventory productsData={productsData} />
             ) : (
-              <AdminCommerce tab={id} embedded title={title} />
+              <AdminCommerce tab={id} embedded title={title} onManagePickups={onManagePickups} />
             ))}
         </section>
       ))}
