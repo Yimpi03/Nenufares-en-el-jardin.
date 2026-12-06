@@ -404,11 +404,11 @@ try {
     body: {
       ...order,
       checkoutKey: randomUUID(),
-      items: [{ id: pkg.id, quantity: 1 }],
+      items: [{ id: pkg.id, quantity: 1, shippingType:"local" }],
     },
   });
   check(po, 201);
-  assert.equal(po.body.total, 123);
+  assert.equal(po.body.total, 143); // El paquete viaja por local (20 MXN en pruebas).
   check(
     await call("/manage/orders", {
       method: "PUT",
