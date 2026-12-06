@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  ArrowRight, Bell, CalendarDays, CheckCircle2, Clock3, CreditCard,
+  ArrowRight, CalendarDays, CheckCircle2, Clock3, CreditCard,
   Info, MapPin, Package, ShieldCheck, Store, Truck, X,
 } from "lucide-react";
 import { api, updated } from "../../api";
@@ -106,6 +106,9 @@ export default function CheckoutModal({
     if (busy) return;
     setOrder(null);
     setConsent(false);
+    setQuote(null);
+    setQuoteLoading(false);
+    setError("");
     setAddress(initialAddress());
     setKey(crypto.randomUUID());
     onClose();
@@ -198,7 +201,6 @@ export default function CheckoutModal({
               <p>Revisa tus productos, elige cómo los recibirás y confirma tus datos antes de continuar al pago.</p>
             </header>
 
-            {error && <p className="checkout-error" role="alert">{error}</p>}
             <div className="checkout-layout">
               <div className="checkout-column checkout-column--left">
                 <section className="checkout-card checkout-items-card" aria-labelledby="checkout-items-title">
@@ -368,6 +370,7 @@ export default function CheckoutModal({
                       <p>Este método todavía no tiene una tarifa confirmada. Elige otro método o contacta al vivero; no se ha realizado ningún cobro.</p>
                     </div>
                   )}
+                  {error && <p className="checkout-error checkout-submit-error" role="alert">{error}</p>}
                   <button className="checkout-primary" type="submit" disabled={!canSubmit}>
                     <ShieldCheck size={19}/>{busy ? "Registrando tu pedido…" : store?.paymentsEnabled ? "Confirmar y continuar al pago" : "Confirmar pedido"}
                     {!busy && <ArrowRight size={18}/>}
