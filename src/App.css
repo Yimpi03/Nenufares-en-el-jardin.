@@ -182,3 +182,54 @@
     border-right-color: var(--border);
   }
 }
+
+
+/* Estado del pago al volver de la pasarela; no equivale a aprobación. */
+.payment-review-notice {
+  position: fixed;
+  top: max(14px,env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  width: min(calc(100vw - 28px),760px);
+  padding: 16px 19px;
+  color: #234d37;
+  background: #fcfdf7;
+  border: 1px solid #bfd6b9;
+  border-radius: 14px;
+  box-shadow: 0 15px 45px #061a1260;
+  font-family: "DM Sans",sans-serif;
+}
+.payment-review-notice div { flex: 1; min-width: 0; }
+.payment-review-notice strong { font-size: .94rem; color: #245638; }
+.payment-review-notice p { font-size: .78rem; line-height: 1.6; margin: 6px 0 0; color: #566e5e; }
+.payment-review-notice button {
+  flex: 0 0 auto;
+  border: 1px solid #2c6042;
+  border-radius: 8px;
+  color: white;
+  background: #2b5c42;
+  font-weight: 600;
+  font-size: .8rem;
+  padding: 10px 13px;
+  cursor: pointer;
+}
+.payment-review-notice button:last-child {
+  border: none;
+  background: #e8f0e4;
+  color: #2b5c42;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 21px;
+  padding: 0;
+}
+@media(max-width:630px) {
+  .payment-review-notice { align-items: flex-start; gap: 10px; flex-wrap: wrap; padding: 13px; }
+  .payment-review-notice div { flex: 1 0 calc(100% - 48px); }
+  .payment-review-notice button:last-child { order: 0; }
+  .payment-review-notice button:nth-child(2) { order: 1; margin-top: 2px; }
+}

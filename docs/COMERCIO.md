@@ -28,11 +28,27 @@ Crear un pedido descuenta stock y deja el pago pendiente. Los pendientes **no ca
 
 Esta integración utiliza la API de preferencias de Checkout Pro, que continúa documentada por Mercado Pago. Es un redirect a su checkout, sin campos de tarjeta en la tienda.
 
-En **Environment** del servicio web de Render agrega:
+### Activación de pagos con tarjeta en producción
 
-- `MERCADOPAGO_ACCESS_TOKEN`: Access Token privado de tu propia aplicación/comercio.
-- `MERCADOPAGO_WEBHOOK_SECRET`: firma secreta generada al configurar Webhooks de esa aplicación.
-- Render ya proporciona `RENDER_EXTERNAL_URL`. Si alojas en otro entorno, configura `PUBLIC_URL` con la URL HTTPS de esta tienda.
+El sitio ya tiene la integración lista, pero **no acepta pagos reales hasta que la cuenta del propietario tenga una aplicación de Mercado Pago habilitada y existan credenciales de producción en Render**. No se puede generar un Access Token válido desde el código, ni se puede reemplazar por un token inventado.
+
+1. En [Mercado Pago Developers — Tus integraciones](https://www.mercadopago.com.mx/developers/panel/app), entra con la cuenta que **recibirá el dinero** y crea/elige una aplicación de **Pagos online → Checkout Pro**. Completa las verificaciones comerciales y datos de la cuenta que Mercado Pago solicite.
+2. Abre las **credenciales de producción** de esa aplicación (no las de prueba), y copia su **Access Token**.
+3. En esa misma aplicación, configura **Webhooks** del evento **Pagos**. La URL de notificaciones de esta tienda es:
+   `https://nenufares-en-el-jardin-3ikt.onrender.com/api/payments/webhook`
+   Copia la **clave secreta de firma** generada al habilitar el webhook.
+4. En Render → servicio web **Nenúfares en el Jardín** → **Environment**, guarda dos variables de entorno por nombre exacto:
+   - `MERCADOPAGO_ACCESS_TOKEN` = Access Token de producción de la cuenta del vendedor.
+   - `MERCADOPAGO_WEBHOOK_SECRET` = clave secreta del Webhook de esa aplicación.
+   Render proporciona `RENDER_EXTERNAL_URL`. Fuera de Render, usar `PUBLIC_URL` con HTTPS.
+5. Guarda y despliega el servicio. Si ambas claves están presentes y son válidas, el checkout mostrará **«Confirmar y pagar con tarjeta»**. Al registrar el pedido, abrirá directamente el Checkout Pro de Mercado Pago, donde el comprador podrá introducir su tarjeta; los datos de la tarjeta no pasan por la aplicación.
+6. Comprueba una compra de prueba aislada antes de cobrar a compradores reales. Al volver del checkout la tienda informa **«Tu pago está en verificación»**. Solo el webhook firmado y la consulta al proveedor autorizan marcar el pedido como pagado en **Mis pedidos** y permitir su preparación.
+
+**No compartas el Access Token ni la clave secreta por chat, capturas, documentos públicos o GitHub.** No uses credenciales `TEST-` para ventas reales; el servidor rechaza ese tipo de credencial cuando `NODE_ENV=production`. Si Render solo muestra `DATABASE_URL`, el pago continuará deshabilitado hasta que el vendedor complete los pasos anteriores.
+
+**Qué ocurre si falla el redireccionamiento:** el pedido puede quedar registrado con pago pendiente. El botón **«Pagar con tarjeta»** del comprobante permite reintentar, sin descontar nuevamente existencias. Para reembolsos y contracargos, usar el panel de Mercado Pago y conciliar el estado; el sitio no reembolsa automáticamente.
+
+
 
 En Mercado Pago → Tus integraciones → aplicación → Webhooks, habilita notificaciones de **pagos** hacia:
 

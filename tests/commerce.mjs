@@ -560,6 +560,11 @@ try {
   process.env.MERCADOPAGO_ACCESS_TOKEN = "TEST-only";
   process.env.MERCADOPAGO_WEBHOOK_SECRET = "test-secret";
   process.env.PUBLIC_URL = "https://shop.example.com";
+  // Las credenciales de prueba nunca habilitan un checkout real en producción.
+  process.env.NODE_ENV = "production";
+  assert.equal((await call("/store")).body.paymentsEnabled, false);
+  process.env.NODE_ENV = "test";
+  assert.equal((await call("/store")).body.paymentsEnabled, true);
   globalThis.fetch = async (url, options) => {
     if (
       String(url).startsWith("https://api.mercadopago.com/checkout/preferences")

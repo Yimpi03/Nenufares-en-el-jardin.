@@ -50,8 +50,11 @@ const imageOK = (s) =>
   (/^https:\/\//.test(s) || /^\/images\/[a-zA-Z0-9_./-]+$/.test(s));
 export const paymentReady = () =>
   Boolean(
-    process.env.MERCADOPAGO_ACCESS_TOKEN &&
-    process.env.MERCADOPAGO_WEBHOOK_SECRET &&
+    process.env.MERCADOPAGO_ACCESS_TOKEN?.trim() &&
+    process.env.MERCADOPAGO_WEBHOOK_SECRET?.trim() &&
+    // Nunca habilitar pagos reales con credenciales de prueba por error.
+    (process.env.NODE_ENV !== "production" ||
+      !/^TEST-/i.test(process.env.MERCADOPAGO_ACCESS_TOKEN.trim())) &&
     /^https:\/\//.test(
       process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || "",
     ),
