@@ -238,7 +238,7 @@ export default function UserProfileModal({
               {shownPaidOrders.map(order => {
                 const canceled = isCanceled(order.status) || order.shippingCancelled === true;
                 const items = Array.isArray(order.items) ? order.items : [];
-                const methods = orderDeliveryMethods(order);
+                const methods = orderDeliveryMethods(order).filter(method => deliveryFilter === 'all' || deliveryType(method.id) === deliveryFilter);
                 return <article className={'order-card' + (canceled ? ' order-card--cancelled' : '')} key={order.id}>
                   <div className="order-card-header">
                     <div><h3>Pedido #{order.id}</h3><span className="order-date">{order.date || prettyDate(order.purchasedAt)}</span></div>
