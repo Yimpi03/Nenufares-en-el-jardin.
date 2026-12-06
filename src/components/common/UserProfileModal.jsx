@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
-import { useStore } from '../../commerce/useStore';
 import Tickets from '../../commerce/Tickets';
 import {
   X, MapPin, Package, Truck, CheckCircle2, Circle, Ticket,
@@ -24,7 +23,6 @@ const prettyDate = (date) => {
 export default function UserProfileModal({
   isOpen, onClose, userEmail, userName, onLogout, initialTab = 'orders'
 }) {
-  const {store} = useStore();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [orders, setOrders] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -44,8 +42,8 @@ export default function UserProfileModal({
     const [o, a, r] = await Promise.all([
       api('/orders'), api('/address'), api('/my-reservations')
     ]);
-    setOrders(Array.isArray(o) ? o : []);
-    setReservations(Array.isArray(r) ? r : []);
+    setOrders(Array.isArray(o) ? o.filter(isPaid) : []);
+    setReservations(Array.isArray(r) ? r.filter(item => item.estado === 'confirmada') : []);
     const nextAddress = { ...emptyAddress, ...(a || {}) };
     setAddress(nextAddress);
     setTempAddress(nextAddress);
@@ -85,7 +83,6 @@ export default function UserProfileModal({
   if (!isOpen) return null;
 
   const paidOrders = orders.filter(o => isPaid(o) || isCanceled(o.status));
-  const unpaidOrders = orders.filter(o => !isPaid(o) && !isCanceled(o.status));
   const shownPaidOrders = paidOrders.filter(o => orderMatchesDelivery(o, deliveryFilter));
   const run = async (fn) => {
     setBusy(true);
@@ -109,12 +106,6 @@ export default function UserProfileModal({
       setNotice('Dirección guardada correctamente.');
     });
   };
-
-  const pay = (kind, id) => run(async () => {
-    const path = store?.paymentProvider === 'clip' ? '/clip/checkout/' : '/payments/';
-    const result = await api(path + kind + '/' + id, { method: 'POST' });
-    window.location.assign(result.url);
-  });
 
   const openTicket = (reservation) => run(async () => {
     if (expandedReservation === reservation.id) {
@@ -305,14 +296,6 @@ export default function UserProfileModal({
                 </article>;
               })}
             </div>
-            {!loading && unpaidOrders.length > 0 && <div className="profile-awaiting-payment">
-              <h3>Compras por finalizar</h3>
-              <p>Estas compras no tienen un pago confirmado, así que todavía no se programan ni se preparan.</p>
-              {unpaidOrders.map(order => <div className="profile-awaiting-row" key={order.id}>
-                <span>Compra #{order.id}</span>
-                <button type="button" disabled={busy} onClick={() => pay('order',order.id)}>Completar pago</button>
-              </div>)}
-            </div>}
           </section>}
 
           {activeTab === 'reservations' && <section className="profile-tab-pane" aria-label="Mis reservaciones">
@@ -348,9 +331,7 @@ export default function UserProfileModal({
                       <Ticket size={16}/>{shown ? 'Ocultar boletos QR' : ticket ? 'Ver boletos QR' : 'Obtener boletos QR'}
                     </button>
                     {allUsed && <span className="profile-reservation-muted">Todas las entradas ya fueron utilizadas.</span>}
-                  </div> : <div className="profile-reservation-actions">
-                    {Number(r.total) > 0 ? <button type="button" disabled={busy} onClick={() => pay('reservation', r.id)}>Completar pago de la reservación</button> : <span>Esperando confirmación del evento.</span>}
-                  </div>}
+                  </div> : null}
                   <div className="profile-remove-row">
                     <button type="button" disabled={busy} className="profile-remove-btn" onClick={() => hideReservation(r)}>
                       <Trash2 size={15}/> Eliminar de mis reservaciones
