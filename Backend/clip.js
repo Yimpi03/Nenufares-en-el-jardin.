@@ -96,7 +96,7 @@ async function verifyAttempt(db, attempt, verified) {
   const alreadyCompleted = attempt.status === "CHECKOUT_COMPLETED";
   if (!alreadyCompleted) {
     await db.query(
-      "UPDATE clip_payment_requests SET estado=$1,actualizado_en=NOW() WHERE payment_request_id=$2",
+      "UPDATE clip_payment_requests SET status=$1,actualizado_en=NOW() WHERE payment_request_id=$2",
       [status, attempt.payment_request_id]
     );
   }
@@ -131,7 +131,7 @@ async function verifyAttempt(db, attempt, verified) {
        kind + ":" + target.id + ":" + receiptNo]
     );
     await db.query(
-      "UPDATE clip_payment_requests SET estado='CHECKOUT_COMPLETED',receipt_no=$1,actualizado_en=NOW() WHERE payment_request_id=$2",
+      "UPDATE clip_payment_requests SET status='CHECKOUT_COMPLETED',receipt_no=$1,actualizado_en=NOW() WHERE payment_request_id=$2",
       [receiptNo, attempt.payment_request_id]
     );
     return { status: "requires_review", verified: true };
@@ -145,7 +145,7 @@ async function verifyAttempt(db, attempt, verified) {
     }]
   );
   await db.query(
-    "UPDATE clip_payment_requests SET estado='CHECKOUT_COMPLETED',receipt_no=$1,actualizado_en=NOW() WHERE payment_request_id=$2",
+    "UPDATE clip_payment_requests SET status='CHECKOUT_COMPLETED',receipt_no=$1,actualizado_en=NOW() WHERE payment_request_id=$2",
     [receiptNo, attempt.payment_request_id]
   );
   if (!paid) {
@@ -263,7 +263,7 @@ export function installClipPayments(app, { pool, wrap, signedIn }) {
           clip.status !== "CHECKOUT_CREATED")
         throw error("Clip devolvió un enlace de pago inválido.", 502);
       await db.query(
-        "INSERT INTO clip_payment_requests(payment_request_id,kind,target_id,usuario_id,referencia,monto_centavos,estado,checkout_url,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        "INSERT INTO clip_payment_requests(payment_request_id,kind,target_id,usuario_id,reference,amount_cents,status,checkout_url,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
         [clip.payment_request_id, kind, String(target.id), req.user.id,
          reference, cents(Number(target.total)), clip.status, clip.payment_request_url,
          clip.expires_at || new Date(Date.now() + 72 * 3600000).toISOString()]
