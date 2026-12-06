@@ -1,4 +1,5 @@
 import { useStore } from './commerce/useStore';
+import { family } from '../shared/commerce.js';
 import { ModuleTextContext } from './commerce/useModuleText';
 import { useState, useEffect, useCallback } from 'react';
 import { api } from './api';
@@ -52,14 +53,24 @@ function App() {
   if(error) return <div role="alert" style={{padding:32}}><p>{error}</p><button onClick={()=>{setError('');refresh().catch(e=>setError(e.message));}}>Volver a cargar datos</button></div>;
 
   const handleAddToCart = (product, qty = 1) => {
+    const categories = Array.isArray(product.families) && product.families.length
+      ? product.families : [family(product.category)];
+    const compatible = (store?.shipping || []).filter(method =>
+      categories.every(category => method.families.includes(category)));
+    const shippingType = compatible.some(method => method.id === product.shippingType)
+      ? product.shippingType
+      : (compatible.find(method => method.id === "pickup") ||
+         compatible.find(method => method.id === "local") || compatible[0])?.id;
+    const item = { ...product, shippingType };
     setCartItems((prevItems) => {
-      const existingItem = prevItems.find((item) => item.id === product.id && item.size === product.size && item.shippingType === product.shippingType);
+      const existingItem = prevItems.find((line) => line.id === item.id &&
+        line.size === item.size && line.shippingType === item.shippingType);
       if (existingItem) {
-        return prevItems.map((item) =>
-          item.id === product.id && item.size === product.size && item.shippingType === product.shippingType ? { ...item, quantity: item.quantity + qty } : item
-        );
+        return prevItems.map((line) =>
+          line.id === item.id && line.size === item.size && line.shippingType === item.shippingType
+            ? { ...line, quantity: line.quantity + qty } : line);
       }
-      return [...prevItems, { ...product, lineId: crypto.randomUUID(), quantity: qty }];
+      return [...prevItems, { ...item, lineId: crypto.randomUUID(), quantity: qty }];
     });
   };
 
