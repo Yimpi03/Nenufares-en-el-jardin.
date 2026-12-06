@@ -414,6 +414,9 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
       const x = req.body;
       if (req.params.id === "air" && x?.enabled === true)
         fail("El envío aéreo permanecerá deshabilitado hasta configurar un servicio autorizado.");
+      if (req.params.id === "pickup" &&
+          (x?.enabled !== true || x?.cost !== 0 || x?.quoteRequired !== false))
+        fail("Recoger en sucursal debe permanecer activo y gratuito exclusivamente para peces.");
       if (
         !str(x.label, 150) ||
         !number(x.cost) ||

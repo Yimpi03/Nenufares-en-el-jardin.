@@ -16,6 +16,7 @@ import {
   Eye,
   Phone,
   Tag,
+  CalendarDays,
 } from "lucide-react";
 import { api, updated } from "../api";
 import { money } from "../../shared/commerce";
@@ -55,7 +56,7 @@ const families = [
 ];
 const familyLabel = (values) =>
   values.map((v) => families.find(([id]) => id === v)?.[1] || v).join(" · ");
-export default function AdminCommerce({ tab, embedded = false }) {
+export default function AdminCommerce({ tab, embedded = false, onManagePickups }) {
   const [data, setData] = useState(null),
     [clients, setClients] = useState([]),
     [error, setError] = useState(""),
@@ -225,14 +226,44 @@ export default function AdminCommerce({ tab, embedded = false }) {
           <div className="inv-inline-note">
             <Info size={17} />
             <p>
-              El envío local cobra una tarifa por viaje a la misma dirección.
-              DHL y Correos calculan las cajas según el número de productos
-              y el máximo permitido por caja. Configura sus precios antes de
-              habilitarlos. Los días mostrados son estimaciones de entrega.
+              Recoger en sucursal está activo, es gratuito y únicamente
+              aplica para peces. Su fecha y hora se asignan por pedido en
+              Gestión de Pedidos, no en esta pantalla. El envío local cobra
+              una tarifa por viaje; DHL y Correos cobran según las cajas
+              necesarias y las tarifas que configures.
             </p>
           </div>
           <div className="inv-config-grid">
             {data.shipping.map((m, i) => {
+              if (m.id === "pickup") return (
+                <section className="inv-config-card inv-pickup-card" key={m.id} aria-label="Recoger en sucursal: activo">
+                  <div className="inv-pickup-heading">
+                    <span className="inv-config-icon"><Store size={22} strokeWidth={1.5}/></span>
+                    <div>
+                      <h3>Recoger en sucursal</h3>
+                      <p>Exclusivamente para peces</p>
+                    </div>
+                    <span className="inv-badge available">Activo</span>
+                  </div>
+                  <div className="inv-pickup-facts">
+                    <div><small>Costo para el cliente</small><strong>Gratis · $0.00</strong></div>
+                    <div><small>Fecha y hora</small><strong>Las asigna el administrador</strong></div>
+                  </div>
+                  <p className="inv-pickup-description">
+                    Después de confirmarse el pago, el administrador programa la fecha y la hora
+                    para <strong>cada pedido</strong>. El cliente puede consultar la cita en
+                    <strong> Mi perfil → Mis pedidos</strong> y recibirá una notificación en la página.
+                  </p>
+                  <p className="inv-pickup-help">
+                    El cliente será informado antes de pagar de que la asignación puede tardar
+                    hasta 24 horas. La fecha de recolección puede ser posterior.
+                  </p>
+                  {onManagePickups && <button type="button" className="inv-primary-button inv-pickup-action"
+                    onClick={onManagePickups}>
+                    <CalendarDays size={17}/> Ver pedidos de recolección y asignar fecha/hora
+                  </button>}
+                </section>
+              );
               const Icon =
                 m.id === "pickup" ? Store : m.id === "air" ? Plane : Truck;
               return (
