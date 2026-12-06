@@ -757,6 +757,8 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           )
         ).rows[0];
         if (!e) fail("Evento no disponible.");
+        const ended = (await db.query("SELECT (fin <= NOW() OR (fin IS NULL AND (inicio AT TIME ZONE 'America/Merida')::date < (NOW() AT TIME ZONE 'America/Merida')::date)) AS ended FROM eventos WHERE id=$1",[eventId])).rows[0]?.ended;
+        if (ended) fail("Este evento ya finalizó.",409);
         const n = Number(
           (
             await db.query(
