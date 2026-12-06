@@ -255,6 +255,8 @@ app.put(
 const product = productRow;
 const event = (r) => ({
   ...r.datos,
+  date: r.datos?.date || new Date(r.inicio).toISOString().slice(0,10),
+  finished: r.fin ? new Date(r.fin) <= new Date() : new Date(r.inicio).toISOString().slice(0,10) < new Intl.DateTimeFormat('en-CA',{timeZone:'America/Merida'}).format(new Date()),
   day: String(new Date(r.inicio).getUTCDate()),
   month: [
     "ENE",
@@ -685,6 +687,14 @@ app.put(
             fail("Evento inválido: revisa título, precio y cupo.");
           // Date is kept in UI metadata and parsed explicitly for the relational timestamp.
           const date = eventDate(x);
+          let finish = null;
+          if (x.startTime || x.endTime) {
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(x.startTime || "") || !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.endTime || "") || x.endTime <= x.startTime) fail("Horario inválido.");
+            finish = new Date(date.toISOString().slice(0,10)+"T"+x.endTime+":00-06:00");
+            x.time = x.startTime+" – "+x.endTime+" hrs";
+          }
+          x.date = date.toISOString().slice(0,10);
+          if (x.image && !(typeof x.image === "string" && ((x.image.length <= 2000 && /^https:\/\//.test(x.image)) || (x.image.length <= 290000 && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(x.image)) || /^\/images\/[\w./-]+$/.test(x.image)))) fail("Imagen de evento inválida.");
           const used = await db.query(
             "SELECT COALESCE(SUM(lugares),0) AS n FROM reservas WHERE evento_id=$1",
             [x.id],
@@ -692,7 +702,7 @@ app.put(
           if (Number(used.rows[0].n) > x.capacity)
             fail("El cupo no puede ser menor que las reservas existentes.");
           await db.query(
-            `INSERT INTO eventos(id,titulo,descripcion,tipo,inicio,ubicacion,capacidad,precio,imagen_url,datos) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(id) DO UPDATE SET titulo=EXCLUDED.titulo,descripcion=EXCLUDED.descripcion,tipo=EXCLUDED.tipo,inicio=EXCLUDED.inicio,ubicacion=EXCLUDED.ubicacion,capacidad=EXCLUDED.capacidad,precio=EXCLUDED.precio,imagen_url=EXCLUDED.imagen_url,datos=EXCLUDED.datos,activo=TRUE`,
+            `INSERT INTO eventos(id,titulo,descripcion,tipo,inicio,ubicacion,capacidad,precio,imagen_url,datos,fin) OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT(id) DO UPDATE SET titulo=EXCLUDED.titulo,descripcion=EXCLUDED.descripcion,tipo=EXCLUDED.tipo,inicio=EXCLUDED.inicio,fin=EXCLUDED.fin,ubicacion=EXCLUDED.ubicacion,capacidad=EXCLUDED.capacidad,precio=EXCLUDED.precio,imagen_url=EXCLUDED.imagen_url,datos=EXCLUDED.datos,activo=TRUE`,
             [
               x.id,
               x.title,
@@ -704,6 +714,7 @@ app.put(
               x.numericPrice,
               x.image || "",
               x,
+              finish,
             ],
           );
         } else {
