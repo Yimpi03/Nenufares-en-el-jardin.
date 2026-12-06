@@ -77,9 +77,10 @@ const EventsSection = ({ eventsData }) => {
                     <button
                       type="button"
                       className="btn-reserve-dark"
+                      disabled={ev.finished || ev.remaining === 0}
                       onClick={() => handleOpenReservation(ev)} 
                     >
-                      {text("4")} 
+                      {ev.finished ? "Evento finalizado" : ev.remaining === 0 ? "Agotado" : text("4")} 
                     </button>
                   </div>
                 </div>
