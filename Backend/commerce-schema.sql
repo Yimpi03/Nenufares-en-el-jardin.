@@ -81,3 +81,24 @@ WHERE id IN ('national','correos_nacional') AND cost=0 AND quote_required=TRUE;
 UPDATE shipping_methods SET enabled=FALSE WHERE id='correos_sucursal';
 UPDATE shipping_methods SET carrier='DHL',label='DHL · envío nacional'
 WHERE id='national' AND carrier IN ('Por confirmar','');
+
+-- Clip: guardar cada solicitud antes de aceptar notificaciones o mostrar pagos
+-- como aprobados. Permite reintentos y mantiene el registro de auditoría.
+CREATE TABLE IF NOT EXISTS clip_payment_requests (
+  payment_request_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK(kind IN ('order','reservation')),
+  target_id TEXT NOT NULL,
+  usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+  reference TEXT NOT NULL UNIQUE,
+  amount_cents BIGINT NOT NULL CHECK(amount_cents >= 100),
+  status TEXT NOT NULL,
+  checkout_url TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  receipt_no TEXT,
+  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS clip_requests_target_latest
+  ON clip_payment_requests(kind,target_id,creado_en DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS clip_requests_receipt_unique
+  ON clip_payment_requests(receipt_no) WHERE receipt_no IS NOT NULL;
