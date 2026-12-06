@@ -101,3 +101,49 @@
   color: #1a3c35;
   cursor: pointer;
 }
+
+/* Gestión de entrega por modalidad, sin modificar la información económica del pedido. */
+.admin-deliveries{color:#284739}
+.delivery-admin-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:19px 0}
+.delivery-admin-summary>div{display:grid;gap:4px;background:#f8fbf5;border:1px solid #e1e8d8;border-radius:12px;padding:15px}
+.delivery-admin-summary strong{font:600 1.7rem Georgia,serif;color:#28583a}
+.delivery-admin-summary span{font-size:.78rem;color:#68806b}
+.delivery-admin-summary .needs-attention{background:#fff9eb;border-color:#e7d8ad}
+.delivery-admin-summary .needs-attention strong{color:#947334}
+.delivery-admin-filters{display:flex;flex-wrap:wrap;gap:7px;margin:19px 0 13px}
+.delivery-admin-filters button{background:#fff!important;border:1px solid #d4e1d0!important;color:#46654b!important;border-radius:100px!important;padding:8px 13px!important;font-size:.8rem}
+.delivery-admin-filters button.active{background:#24553c!important;color:#fff!important;border-color:#24553c!important}
+.delivery-admin-filters button:disabled{color:#959e94!important;background:#f3f4f0!important;border-color:#e1e3dc!important;cursor:not-allowed;opacity:.68}
+.delivery-admin-search{display:flex!important;align-items:center;gap:8px;max-width:400px;background:#fff;border:1px solid #d5e2d3;padding:0 13px;border-radius:10px;margin:0 0 19px!important;color:#6f8b74}
+.delivery-admin-search input{border:0!important;background:transparent!important;outline:none;width:100%;padding:10px 2px!important}
+.delivery-order-card{border:1px solid #dce7d8;background:#fffefa;border-radius:14px;overflow:hidden;margin:0 0 16px;box-shadow:0 6px 18px #172f2010}
+.delivery-order-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap;padding:19px 20px;background:#f5f9f1;border-bottom:1px solid #e0e9dc}
+.delivery-order-heading h3{font:600 1.14rem Georgia,serif;margin:0 0 7px;color:#234a35}
+.delivery-order-heading p{font-size:.78rem;color:#648068;margin:0;overflow-wrap:anywhere}
+.delivery-order-total{display:grid;gap:5px;text-align:right}
+.delivery-order-total strong{font-size:1.15rem;color:#285337}
+.delivery-order-total span{font-size:.75rem;color:#6d886d}
+.delivery-order-details{padding:14px 20px;border-bottom:1px solid #edf0e8}
+.delivery-order-details p{margin:5px 0;font-size:.82rem;color:#5c7560;line-height:1.5;overflow-wrap:anywhere}
+.delivery-method-editors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:13px;padding:17px 20px}
+.delivery-editor{background:#fafcf7;border:1px solid #e0e9dd;border-radius:11px;padding:17px;min-width:0}
+.delivery-editor-heading{display:flex;align-items:center;gap:9px;color:#28543a;font-size:.91rem;margin:0 0 12px}
+.delivery-editor-heading svg{flex:none}
+.delivery-editor-form{display:grid;gap:10px}
+.delivery-editor label{display:grid;gap:7px;font-size:.79rem;color:#486b4e;font-weight:600;margin:10px 0}
+.delivery-editor input,.delivery-editor select,.delivery-editor textarea{background:white;color:#224b34;border:1px solid #cbdccb;border-radius:8px;padding:10px;width:100%;box-sizing:border-box;max-width:100%;font:400 .86rem system-ui,sans-serif}
+.delivery-editor input:focus-visible,.delivery-editor select:focus-visible,.delivery-editor textarea:focus-visible{outline:2px solid #94b88f;outline-offset:2px}
+.delivery-editor input:disabled,.delivery-editor select:disabled,.delivery-editor textarea:disabled{opacity:.65}
+.delivery-field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.delivery-editor button{display:inline-flex;align-items:center;gap:9px;font-size:.78rem;background:#24553c!important;color:white!important;border:0!important;border-radius:8px!important;padding:10px 13px!important;cursor:pointer}
+.delivery-editor button:disabled{cursor:not-allowed;opacity:.6}
+.delivery-editor button.delivery-complete-btn{margin-top:10px;background:#eff7ec!important;color:#24553c!important;border:1px solid #cce1c7!important}
+.delivery-attention{background:#fff6e9;border:1px solid #ead5a8;color:#80643d;padding:11px 14px;margin:10px 20px;border-radius:9px;font-size:.8rem;line-height:1.5}
+.delivery-editor .delivery-attention{margin:8px 0 14px}
+.delivery-current{font-size:.8rem;color:#667c69;margin:5px 0 12px}
+.delivery-done{display:flex;align-items:center;gap:8px;color:#327148;font-size:.83rem}
+.delivery-cancel-row{padding:0 20px 15px;text-align:right}
+.delivery-cancel-row button{background:#fff9f8!important;color:#a34743!important;border:1px solid #e4b8b2!important;font-size:.75rem;padding:9px 11px!important}
+.delivery-admin-success{border:1px solid #cfdfcb;background:#eef8ee;color:#285d39;border-radius:9px;padding:11px 14px;font-size:.82rem}
+.delivery-admin-empty{padding:24px;color:#738575;text-align:center}
+@media(max-width:650px){.delivery-admin-summary{grid-template-columns:1fr 1fr}.delivery-order-heading{padding:15px}.delivery-order-total{text-align:left}.delivery-method-editors{padding:13px}.delivery-field-row{grid-template-columns:1fr}}
