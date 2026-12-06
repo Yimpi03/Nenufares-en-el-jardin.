@@ -116,7 +116,8 @@ export default function CheckoutModal({
   const openCardCheckout = async (orderId) => {
     // El servidor prepara el cobro con el importe almacenado del pedido.
     // Nunca solicitamos ni almacenamos números de tarjeta en esta web.
-    const payment = await api("/payments/order/" + orderId, { method: "POST" });
+    const path = store?.paymentProvider === "clip" ? "/clip/checkout/order/" : "/payments/order/";
+    const payment = await api(path + orderId, { method: "POST" });
     window.location.assign(payment.url);
   };
   const pay = async () => {
@@ -391,7 +392,7 @@ export default function CheckoutModal({
                     {!busy && <ArrowRight size={18}/>}
                   </button>
                   <div className="checkout-security-note"><ShieldCheck size={15}/>
-                    <span>Tu compra se registra primero. Cuando el pago con tarjeta está disponible, se realiza en la página segura de Mercado Pago. Aquí nunca solicitamos datos de tu tarjeta.</span>
+                    <span>Tu pedido se registra primero y el pago se realiza en la plataforma segura de {store?.paymentProvider === "clip" ? "Clip" : "Mercado Pago"}. Aquí nunca solicitamos ni guardamos los números de tu tarjeta.</span>
                   </div>
                 </section>
               </div>
