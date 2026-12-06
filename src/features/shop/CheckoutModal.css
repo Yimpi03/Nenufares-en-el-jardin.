@@ -436,6 +436,7 @@
   font-size: .8rem;
   line-height: 1.55;
 }
+.checkout-revamp .checkout-submit-error { margin: 0 0 15px; }
 .checkout-confirmation {
   max-width: 620px;
   margin: auto;
