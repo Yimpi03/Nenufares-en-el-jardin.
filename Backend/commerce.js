@@ -74,6 +74,7 @@ const shippingRow = (r) => ({
   enabled: r.enabled,
   carrier: r.carrier,
   notes: r.notes,
+  itemsPerBox: Number(r.items_per_box || 2),
 });
 const packageSamplePhotos = {
   "promo-1": "/images/catalogo/nenufar.jpg",
@@ -124,6 +125,7 @@ async function quote(db, items, lock = false) {
   ).rows.map(shippingRow);
   const lines = [],
     groups = new Map(),
+    physicalQuantities = new Map(),
     neededProducts = new Map(),
     neededPackages = new Map();
   let subtotal = 0;
@@ -182,12 +184,16 @@ async function quote(db, items, lock = false) {
     )
       fail(`El método de envío no es compatible con ${p.title}.`);
     groups.set(mode, method);
+    const physicalUnits = pkg && Number.isSafeInteger(p.logisticsUnits) && p.logisticsUnits > 0
+      ? p.logisticsUnits : 1;
+    physicalQuantities.set(mode, (physicalQuantities.get(mode) || 0) + physicalUnits * i.quantity);
     const line = {
       id,
       pid,
       packageId: pkg,
       title: p.title,
       quantity: i.quantity,
+      physicalUnits: physicalUnits * i.quantity,
       size: i.size || null,
       unitPrice: price,
       shippingType: mode,
@@ -196,7 +202,20 @@ async function quote(db, items, lock = false) {
     lines.push(line);
     subtotal += cents(price) * i.quantity;
   }
-  const shipping = [...groups.values()];
+  const shipping = [...groups.values()].map(method => {
+    const quantity = physicalQuantities.get(method.id) || 0;
+    const national = ["national", "correos_nacional"].includes(method.id);
+    // Se cobra una caja completa por cada capacidad configurada. Un viaje
+    // local se cobra una sola vez, aunque el carrito contenga varios artículos.
+    const boxes = national ? Math.ceil(quantity / method.itemsPerBox) : 1;
+    return {
+      ...method,
+      itemCount: quantity,
+      boxCount: boxes,
+      unitCost: method.cost,
+      cost: (cents(method.cost) * boxes) / 100,
+    };
+  });
   const shippingCost = shipping.reduce((s, m) => s + cents(m.cost), 0);
   const requiresQuote = shipping.some((m) => m.quoteRequired);
   const min = Math.max(...shipping.map((m) => m.minDays)),
@@ -398,12 +417,20 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         !number(x.cost) ||
         !int(x.minDays, 0, 365) ||
         !int(x.maxDays, x.minDays, 365) ||
+        !int(x.itemsPerBox, 1, 1000) ||
         typeof x.enabled !== "boolean" ||
         typeof x.quoteRequired !== "boolean"
       )
         fail("Revisa tarifa, días y disponibilidad.");
+      if (["national", "correos_nacional"].includes(req.params.id) &&
+          x.enabled && (x.cost <= 0 || x.quoteRequired))
+        fail("Para habilitar DHL o Correos, configura un precio por caja mayor que cero y desactiva la cotización manual.");
+      if (req.params.id === "local" && x.enabled && x.quoteRequired)
+        fail("El envío local necesita una tarifa directa; no se habilitan cotizaciones manuales.");
+      if (req.params.id === "correos_sucursal" && x.enabled)
+        fail("Se utiliza Correos de México como un único método de envío nacional.");
       const q = await pool.query(
-        "UPDATE shipping_methods SET label=$1,cost=$2,min_days=$3,max_days=$4,quote_required=$5,enabled=$6,carrier=$7,notes=$8 WHERE id=$9 RETURNING id",
+        "UPDATE shipping_methods SET label=$1,cost=$2,min_days=$3,max_days=$4,quote_required=$5,enabled=$6,carrier=$7,notes=$8,items_per_box=$9 WHERE id=$10 RETURNING id",
         [
           x.label,
           x.cost,
@@ -413,6 +440,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           x.enabled,
           String(x.carrier || "").slice(0, 150),
           String(x.notes || "").slice(0, 1000),
+          x.itemsPerBox,
           req.params.id,
         ],
       );
@@ -433,6 +461,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           x.promotionPrice === null || number(x.promotionPrice, 0, x.basePrice)
         ) ||
         !int(x.stock) ||
+        !int(x.logisticsUnits ?? 1, 1, 1000) ||
         !Array.isArray(x.families) ||
         !x.families.length ||
         x.families.some(
@@ -455,6 +484,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         basePrice: x.basePrice,
         promotionPrice: x.promotionPrice,
         families: x.families,
+        logisticsUnits: x.logisticsUnits ?? 1,
         theme: ["card-green", "card-teal", "card-dark"].includes(x.theme)
           ? x.theme
           : "card-green",
