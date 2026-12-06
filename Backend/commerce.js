@@ -176,6 +176,10 @@ async function quote(db, items, lock = false) {
         fail(`Stock insuficiente: ${p.title}.`, 409);
     }
     const mode = i.shippingType || "pickup";
+    // No cotizar paquetes promocionales nacionales sin conocer sus unidades físicas.
+    if (pkg && ["national","correos_nacional"].includes(mode) &&
+        !int(p.logisticsUnits, 1, 1000))
+      fail("El paquete promocional aún no tiene configurada su cantidad de productos físicos para envío nacional.");
     const method = methods.find((m) => m.id === mode);
     if (
       !method ||
@@ -292,13 +296,8 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         fail("Acepta los términos y el aviso de privacidad vigentes.");
       if (!/^[0-9a-f-]{36}$/i.test(checkoutKey || ""))
         fail("Identificador de compra inválido.");
-      if (
-        !address ||
-        !["street", "city", "zipCode", "phone"].every((k) =>
-          str(address[k], 200),
-        )
-      )
-        fail("Completa dirección, código postal y teléfono.");
+      if (!address || !str(address.phone, 200))
+        fail("Completa el teléfono de contacto.");
       const result = await tx(async (db) => {
         const old = (
           await db.query(
@@ -309,6 +308,9 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
         if (old)
           return { id: String(old.id), total: Number(old.total), ...old.datos };
         const q = await quote(db, items, true);
+        if (!q.shipping.every(m => m.id === "pickup") &&
+            !["street","city","zipCode"].every(k => str(address[k],200)))
+          fail("Completa dirección y código postal para tu entrega.");
         if (policyVersion !== q.policyVersion)
           fail("Las políticas de la tienda cambiaron. Actualiza la página y vuelve a aceptarlas.", 409);
         if (q.requiresQuote)
