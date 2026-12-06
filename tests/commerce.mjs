@@ -57,7 +57,7 @@ const check = (r, status) => assert.equal(r.status, status, JSON.stringify(r));
 let payment = null;
 try {
   const store = (await call("/store")).body;
-  assert.equal(store.shipping.length, 5);
+  assert.equal(store.shipping.length, 2); // Solo local y recoger peces; DHL y Correos sin tarifa.
   assert.equal(store.shipping.some(m => m.id === "air"), false);
   assert.equal(store.paymentsEnabled, false);
   assert.equal(store.packages[0].stock, 0);
@@ -243,14 +243,14 @@ try {
   check(await call('/manage/suppliers', {
     method: 'PUT', cookie: c, body: { upserts: [], deleted: [supplierData.id] },
   }), 200);
-  const methods = store.shipping;
+  const methods = (await call("/admin/commerce",{ cookie:c })).body.shipping;
   for (const id of ["local", "national"]) {
     const m = methods.find((x) => x.id === id);
     check(
       await call("/admin/shipping/" + id, {
         method: "PUT",
         cookie: c,
-        body: { ...m, cost: id === "local" ? 20 : 40, quoteRequired: false },
+        body: { ...m, cost: id === "local" ? 20 : 40, quoteRequired: false, enabled: true },
       }),
       200,
     );
@@ -342,8 +342,8 @@ try {
         ...order,
         checkoutKey: randomUUID(),
         items: [
-          { id: 1, quantity: 7 },
-          { id: 1, quantity: 7 },
+          { id: 1, quantity: 7, shippingType:"local" },
+          { id: 1, quantity: 7, shippingType:"local" },
         ],
       },
     }),
@@ -366,6 +366,12 @@ try {
   });
   check(mix, 200);
   assert.equal(mix.body.shippingCost, 60);
+  // Cálculo por caja, configurable en cada transportista y no por producto extra.
+  const nationalParcel = await call("/quote",{method:"POST",cookie:otherCookie,
+    body:{items:[{id:9,quantity:5,shippingType:"national"}]}});
+  check(nationalParcel,200);
+  assert.equal(nationalParcel.body.shipping[0].boxCount,3);
+  assert.equal(nationalParcel.body.shippingCost,120);
   assert.equal((await call("/orders", { cookie: c })).body.length, 1);
   assert.equal((await call("/admin/clients", { cookie: c })).body.length, 2);
   check(
@@ -698,7 +704,7 @@ try {
     body: {
       ...order,
       checkoutKey: randomUUID(),
-      items: [{ id: 1, quantity: 1 }],
+      items: [{ id: 1, quantity: 1, shippingType:"local" }],
     },
   });
   check(retry, 201);
