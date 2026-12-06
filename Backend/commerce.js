@@ -1,5 +1,6 @@
 import { moduleText } from "../shared/module-text.js";
 import { publicContactHref } from "../shared/contact-links.js";
+import { clipReady, installClipPayments } from "./clip.js";
 import process from "node:process";
 import { Buffer } from "node:buffer";
 import {
@@ -48,7 +49,7 @@ const imageOK = (s) =>
   typeof s === "string" &&
   s.length <= 2000 &&
   (/^https:\/\//.test(s) || /^\/images\/[a-zA-Z0-9_./-]+$/.test(s));
-export const paymentReady = () =>
+const mercadoPagoReady = () =>
   Boolean(
     process.env.MERCADOPAGO_ACCESS_TOKEN?.trim() &&
     process.env.MERCADOPAGO_WEBHOOK_SECRET?.trim() &&
@@ -59,6 +60,7 @@ export const paymentReady = () =>
       process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || "",
     ),
   );
+export const paymentReady = () => clipReady() || mercadoPagoReady();
 const publicURL = () =>
   process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL;
 export async function migrateCommerce(db) {
@@ -247,6 +249,7 @@ async function quote(db, items, lock = false) {
   };
 }
 export function installCommerce(app, { pool, wrap, signedIn, admin }) {
+  installClipPayments(app, { pool, wrap, signedIn });
   const tx = async (fn) => {
     const db = await pool.connect();
     try {
@@ -281,6 +284,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           await pool.query("SELECT * FROM paquetes WHERE activo ORDER BY id")
         ).rows.map(packageRow),
         paymentsEnabled: paymentReady(),
+        paymentProvider: clipReady() ? "clip" : mercadoPagoReady() ? "mercadopago" : null,
       });
     }),
   );
@@ -407,6 +411,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
           await pool.query("SELECT datos FROM store_settings WHERE id=1")
         ).rows[0].datos,
         paymentsEnabled: paymentReady(),
+        paymentProvider: clipReady() ? "clip" : mercadoPagoReady() ? "mercadopago" : null,
       }),
     ),
   );
@@ -926,11 +931,8 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
     "/api/payments/:kind/:id",
     signedIn,
     wrap(async (req, res) => {
-      if (!paymentReady())
-        fail(
-          "Mercado Pago aún no está configurado. No se realizó ningún cobro.",
-          503,
-        );
+      if (!mercadoPagoReady())
+        fail("Mercado Pago no está configurado para este servicio.", 503);
       const kind = req.params.kind;
       if (!["order", "reservation"].includes(kind))
         fail("Referencia inválida.");
@@ -1000,7 +1002,7 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
   app.post(
     "/api/payments/webhook",
     wrap(async (req, res) => {
-      if (!paymentReady()) fail("Pago no configurado.", 503);
+      if (!mercadoPagoReady()) fail("Pago de Mercado Pago no configurado.", 503);
       const id = String(req.query["data.id"] || "");
       const requestId = req.get("x-request-id") || "";
       const parts = Object.fromEntries(

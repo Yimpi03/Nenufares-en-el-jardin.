@@ -34,12 +34,35 @@ function App() {
   const [paymentReturn, setPaymentReturn] = useState(
     () => new URLSearchParams(window.location.search).get('payment') === 'review'
   );
+  const [paymentResult, setPaymentResult] = useState('checking');
   const dismissPaymentReturn = () => {
     setPaymentReturn(false);
     const url = new URL(window.location.href);
     url.searchParams.delete('payment');
+    ['provider','kind','ref','result'].forEach(key => url.searchParams.delete(key));
     window.history.replaceState({}, '', url.pathname + url.search + url.hash);
   };
+  // Un retorno del navegador NO prueba que el cargo fuera aprobado. Se
+  // consulta el pedido propio y el estado real en la API de Clip.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!paymentReturn || params.get('provider') !== 'clip' || !userSession) return;
+    const kind = params.get('kind'), ref = params.get('ref');
+    if (!['order','reservation'].includes(kind) ||
+        !(/^[1-9][0-9]{0,17}$/.test(ref || '') ||
+          /^[a-f0-9]{8}-[a-f0-9-]{27,36}$/i.test(ref || ''))) return;
+    let live = true;
+    api('/clip/verify/' + kind + '/' + encodeURIComponent(ref), { method: 'POST' })
+      .then(result => {
+        if (!live) return;
+        setPaymentResult(result.status === 'approved' ? 'approved'
+          : result.status === 'requires_review' ? 'requires_review' : 'pending');
+        window.dispatchEvent(new Event('nenufares:updated'));
+      })
+      .catch(() => { if (live) setPaymentResult('pending'); });
+    return () => { live = false; };
+  }, [paymentReturn, userSession?.email]);
+
   const [productsData, setProductsData, loadProducts] = useCatalogCollection('products', setError);
   const [eventsData, setEventsData, loadEvents] = useCatalogCollection('events', setError);
   const [suppliersData, setSuppliersData, loadSuppliers] = useCatalogCollection('suppliers', setError);
@@ -110,8 +133,14 @@ function App() {
       <ShippingBanner />
       {paymentReturn && <div className="payment-review-notice" role="status">
         <div>
-          <strong>Tu pago está en verificación</strong>
-          <p>Si realizaste un pago con tarjeta, Mercado Pago nos enviará la confirmación. Consulta el estado en Mis pedidos. Volver a la tienda no significa que el pago haya sido aprobado.</p>
+          <strong>{paymentResult === 'approved' ? '¡Pago confirmado por Clip!' :
+            paymentResult === 'requires_review' ? 'Tu pago requiere revisión del vivero' :
+            'Tu pago está en verificación'}</strong>
+          <p>{new URLSearchParams(window.location.search).get('provider') === 'clip'
+            ? paymentResult === 'approved'
+              ? 'Clip confirmó el pago. Ya puedes consultar tu pedido o generar los boletos QR de tu reservación.'
+              : 'Consultamos el estado del cobro directamente con Clip. Si ya pagaste, no intentes realizar otro cargo. Revisa Mis pedidos o Mis reservaciones; el regreso a la tienda no equivale a una aprobación.'
+            : 'Consulta el estado en Mis pedidos. Volver a la tienda no significa que el pago haya sido aprobado.'}</p>
         </div>
         <button type="button" onClick={() => {
           if (userSession) window.dispatchEvent(new CustomEvent('nenufares:open-account', { detail: { tab: 'orders' } }));
