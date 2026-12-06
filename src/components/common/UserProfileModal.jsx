@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api';
+import { useStore } from '../../commerce/useStore';
 import Tickets from '../../commerce/Tickets';
 import {
   X, MapPin, Package, Truck, CheckCircle2, Circle, Ticket,
@@ -23,6 +24,7 @@ const prettyDate = (date) => {
 export default function UserProfileModal({
   isOpen, onClose, userEmail, userName, onLogout, initialTab = 'orders'
 }) {
+  const {store} = useStore();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [orders, setOrders] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -109,7 +111,8 @@ export default function UserProfileModal({
   };
 
   const pay = (kind, id) => run(async () => {
-    const result = await api('/payments/' + kind + '/' + id, { method: 'POST' });
+    const path = store?.paymentProvider === 'clip' ? '/clip/checkout/' : '/payments/';
+    const result = await api(path + kind + '/' + id, { method: 'POST' });
     window.location.assign(result.url);
   });
 
