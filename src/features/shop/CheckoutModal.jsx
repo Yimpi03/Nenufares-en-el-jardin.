@@ -170,7 +170,10 @@ export default function CheckoutModal({
                         >
                           {store?.shipping
                             .filter((m) =>
-                              categories.every((f) => m.families.includes(f)),
+                              categories.every((f) => m.families.includes(f)) &&
+                              !(String(i.id).startsWith("promo-") &&
+                                (!Number.isSafeInteger(i.logisticsUnits) || i.logisticsUnits < 1) &&
+                                ["national","correos_nacional"].includes(m.id)),
                             )
                             .map((m) => (
                               <option key={m.id} value={m.id}>
@@ -197,6 +200,9 @@ export default function CheckoutModal({
                     {quote.shipping.map((m) => (
                       <p key={m.id}>
                         <strong>{m.label}</strong> · {m.carrier}
+                        {["national","correos_nacional"].includes(m.id)
+                          ? <> · {m.itemCount} productos en {m.boxCount} {m.boxCount === 1 ? "caja" : "cajas"} × {money(m.unitCost)} = <strong>{money(m.cost)}</strong></>
+                          : <> · <strong>{money(m.cost)}</strong></>}
                         <br />
                         {m.notes}
                       </p>
@@ -237,6 +243,9 @@ export default function CheckoutModal({
               </div>
               <div>
                 <h3>Datos de entrega o recolección</h3>
+                {quote?.shipping?.every(m => m.id === "pickup") && (
+                  <p className="commerce-note">Para recoger únicamente necesitas dejar un teléfono de contacto. Tu fecha y hora se programarán después del pago.</p>
+                )}
                 {Object.entries({
                   street: "Calle y número",
                   colony: "Colonia",
@@ -248,7 +257,7 @@ export default function CheckoutModal({
                   <label key={k}>
                     {label}
                     <input
-                      required={!["colony", "postalBranch"].includes(k)}
+                      required={k === "phone" || (!quote?.shipping?.every(m => m.id === "pickup") && !["colony", "postalBranch"].includes(k))}
                       maxLength="200"
                       value={address[k]}
                       onChange={(e) =>
