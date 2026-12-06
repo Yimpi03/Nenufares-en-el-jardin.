@@ -191,7 +191,7 @@ export default function CheckoutModal({
                 <CalendarDays size={20}/>
                 <div>
                   <strong>Recolección en sucursal</strong>
-                  <p>Una vez confirmado el pago, el vivero puede tardar hasta <strong>24 horas</strong> en asignar tu fecha y hora. Consúltalas en <strong>Mi perfil → Mis pedidos</strong> y en tus notificaciones.</p>
+                  <p>Una vez confirmado el pago, el vivero puede tardar hasta <strong>24 horas</strong> en asignar tu fecha y hora. Consúltalas en <strong>Mi perfil → Mis pedidos</strong> cuando el vivero las haya asignado.</p>
                 </div>
               </div>
             )}
@@ -274,7 +274,7 @@ export default function CheckoutModal({
                       <Clock3 size={20}/>
                       <div>
                         <strong>Recoger en sucursal · Gratis</strong>
-                        <p>Disponible únicamente para peces. Después de confirmar tu pago, el vivero tiene hasta <strong>24 horas para asignar la fecha y hora</strong> de recolección. Las consultarás en <strong>Mi perfil → Mis pedidos</strong> y recibirás una notificación en la página.</p>
+                        <p>Disponible únicamente para peces. Después de confirmar tu pago, el vivero tiene hasta <strong>24 horas para asignar la fecha y hora</strong> de recolección. Las consultarás en <strong>Mi perfil → Mis pedidos</strong> cuando estén confirmadas.</p>
                       </div>
                     </div>
                   )}
