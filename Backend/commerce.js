@@ -391,6 +391,8 @@ export function installCommerce(app, { pool, wrap, signedIn, admin }) {
     admin,
     wrap(async (req, res) => {
       const x = req.body;
+      if (req.params.id === "air" && x?.enabled === true)
+        fail("El envío aéreo permanecerá deshabilitado hasta configurar un servicio autorizado.");
       if (
         !str(x.label, 150) ||
         !number(x.cost) ||
