@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
+      - name: Instalar dependencias del backend
+        run: npm ci --prefix Backend
       - name: Probar compras, permisos y notificaciones
         run: npm test
       - name: Compilar frontend
