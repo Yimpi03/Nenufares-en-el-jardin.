@@ -10,7 +10,7 @@ import pool from "./db.js";
 import { seed } from "./seed.js";
 import { installCommerce, migrateCommerce, productRow } from "./commerce.js";
 import { effectivePolicyVersion } from "../shared/commerce.js";
-import { orderDeliveryMethods, deliveryType, shipmentSteps, shipmentStage, shipmentStepLabel } from "../shared/delivery.js";
+import { orderDeliveryMethods, deliveryType, shipmentSteps, shipmentStage } from "../shared/delivery.js";
 
 export const app = express();
 const origin =
@@ -339,8 +339,8 @@ app.get(
   ),
 );
 
-// Los avisos pertenecen únicamente a la sesión del cliente; no se exponen
-// por correo, en la página pública ni en cuentas de otros usuarios.
+// Endpoints de avisos históricos conservados por compatibilidad. La tienda ya
+// no genera avisos para citas ni envíos: su estado se consulta en Mis pedidos.
 app.get("/api/notifications", signedIn, wrap(async (req, res) => {
   const result = await pool.query(
     `SELECT id,pedido_id AS "orderId",tipo AS type,titulo AS title,
@@ -393,7 +393,7 @@ app.post("/api/admin/orders/:id/delivery", admin, wrap(async (req, res) => {
     const delivery = row.datos?.delivery && typeof row.datos.delivery === "object"
       ? { ...row.datos.delivery } : {};
     const now = new Date().toISOString();
-    let title = "", message = "", type = "", changed = false;
+    let changed = false;
     if (methodId === "pickup") {
       const { pickupDate, pickupTime, pickupNote = "", collected = false } = req.body || {};
       if (typeof pickupDate !== "string" || typeof pickupTime !== "string" ||
@@ -426,13 +426,6 @@ app.post("/api/admin/orders/:id/delivery", admin, wrap(async (req, res) => {
         Boolean(previous.collected) !== collected;
       if (changed) next.updatedAt = now;
       delivery.pickup = next;
-      if (changed) {
-        type = collected ? "pickup_completed" : "pickup_scheduled";
-        title = collected ? "Recolección completada" : "Fecha y hora de recolección confirmadas";
-        message = collected
-          ? `Tu pedido #${id} fue marcado como recogido en sucursal.`
-          : `Tu pedido #${id} tiene recolección programada para el ${pickupDate} a las ${pickupTime} h. Consulta Mis pedidos.`;
-      }
     } else {
       if (!["local", "national"].includes(deliveryType(methodId)))
         fail("Este método de envío no se puede actualizar.");
@@ -459,12 +452,6 @@ app.post("/api/admin/orders/:id/delivery", admin, wrap(async (req, res) => {
       if (changed) next.updatedAt = now;
       shipments[methodId] = next;
       delivery.shipments = shipments;
-      if (changed) {
-        type = "shipment_updated";
-        const method = methods.find(m => m.id === methodId);
-        title = "Actualización de tu envío: " + (method.label || methodId);
-        message = `Pedido #${id}: ${shipmentStepLabel(stage, methodId === "local")}. Consulta Mis pedidos para ver los detalles.`;
-      }
     }
     if (changed) {
       const fullyDelivered = methods.every(method =>
@@ -479,10 +466,6 @@ app.post("/api/admin/orders/:id/delivery", admin, wrap(async (req, res) => {
       await db.query(
         "UPDATE pedidos SET estado=$1,datos=jsonb_set(datos,'{delivery}',$2::jsonb,true) WHERE id=$3",
         [nextStatus, JSON.stringify(delivery), id],
-      );
-      await db.query(
-        "INSERT INTO customer_notifications(usuario_id,pedido_id,tipo,titulo,mensaje) VALUES($1,$2,$3,$4,$5)",
-        [row.usuario_id, id, type, title, message],
       );
       await db.query(
         "INSERT INTO commerce_audit(actor,accion,referencia) VALUES($1,$2,$3)",
