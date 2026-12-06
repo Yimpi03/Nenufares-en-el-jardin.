@@ -88,11 +88,11 @@ function ShipmentEditor({ order, method, disabled, onSave }) {
   </form>;
 }
 
-export default function AdminOrders({ ordersData = [] }) {
+export default function AdminOrders({ ordersData = [], initialFilter = "all" }) {
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
   const [busy,setBusy] = useState(false);
-  const [filter,setFilter] = useState("all");
+  const [filter,setFilter] = useState(initialFilter);
   const [search,setSearch] = useState("");
 
   const updateDelivery = async (id, body) => {
@@ -183,7 +183,7 @@ export default function AdminOrders({ ordersData = [] }) {
         <div className="delivery-method-editors">
           {methods.map(method => <div key={method.id}>
             {method.id === "pickup"
-              ? <PickupEditor order={order} disabled={locked} onSave={updateDelivery}/>
+              ? <PickupEditor key={order.delivery?.pickup?.updatedAt || "pending"} order={order} disabled={locked} onSave={updateDelivery}/>
               : method.id === "air"
                 ? <p className="delivery-attention">Envío aéreo deshabilitado. Comunícate con el cliente para revisar este pedido anterior.</p>
                 : <ShipmentEditor order={order} method={method} disabled={locked} onSave={updateDelivery}/>}
