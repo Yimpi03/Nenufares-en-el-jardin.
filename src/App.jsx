@@ -31,6 +31,15 @@ function App() {
   const [userSession, setUserSession] = useState(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
+  const [paymentReturn, setPaymentReturn] = useState(
+    () => new URLSearchParams(window.location.search).get('payment') === 'review'
+  );
+  const dismissPaymentReturn = () => {
+    setPaymentReturn(false);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('payment');
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+  };
   const [productsData, setProductsData, loadProducts] = useCatalogCollection('products', setError);
   const [eventsData, setEventsData, loadEvents] = useCatalogCollection('events', setError);
   const [suppliersData, setSuppliersData, loadSuppliers] = useCatalogCollection('suppliers', setError);
@@ -99,6 +108,17 @@ function App() {
     <ModuleTextContext.Provider value={store?.settings?.moduleText ?? {}}>
       <Policies/>
       <ShippingBanner />
+      {paymentReturn && <div className="payment-review-notice" role="status">
+        <div>
+          <strong>Tu pago está en verificación</strong>
+          <p>Si realizaste un pago con tarjeta, Mercado Pago nos enviará la confirmación. Consulta el estado en Mis pedidos. Volver a la tienda no significa que el pago haya sido aprobado.</p>
+        </div>
+        <button type="button" onClick={() => {
+          if (userSession) window.dispatchEvent(new CustomEvent('nenufares:open-account', { detail: { tab: 'orders' } }));
+          else window.dispatchEvent(new Event('nenufares:auth-required'));
+        }}>Ver mis pedidos</button>
+        <button type="button" onClick={dismissPaymentReturn} aria-label="Cerrar aviso de pago">×</button>
+      </div>}
       <Navbar 
         onOpenCart={() => setIsCartOpen(true)} 
         cartCount={totalItemsCount} 
