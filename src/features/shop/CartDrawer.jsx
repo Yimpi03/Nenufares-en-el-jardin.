@@ -27,7 +27,14 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
   };
 
   const isWaterlily = catalogProduct && family(product.category) === 'waterlily';
-  const shipping = (store?.shipping ?? []).filter(method => product && method.families.includes(family(product.category)));
+  const categories = product
+    ? (Array.isArray(product.families) && product.families.length
+        ? product.families : [family(product.category)]) : [];
+  const unconfiguredPackage = String(product?.id || "").startsWith("promo-") &&
+    (!Number.isSafeInteger(product?.logisticsUnits) || product.logisticsUnits < 1);
+  const shipping = (store?.shipping ?? []).filter(method =>
+    product && categories.every(category => method.families.includes(category)) &&
+    !(unconfiguredPackage && ["national","correos_nacional"].includes(method.id)));
   const size = sizes.find(option => option.id === draft?.size);
   const price = product && item && (catalogProduct && item.size
     ? effectivePrice(product.basePrice ?? product.price, product.discountPercent, isWaterlily ? size?.priceExtra ?? 0 : 0)
@@ -36,7 +43,7 @@ const CartDrawer = ({ isOpen, onClose, cartItems, setCartItems, userSession, pro
     .reduce((sum, line) => sum + line.quantity, 0) : 0;
   const maxQuantity = product ? Math.max(0, Number(product.stock ?? Infinity) - otherQuantity) : 0;
   const canSave = draft && Number.isInteger(draft.quantity) && draft.quantity > 0 && draft.quantity <= maxQuantity &&
-    (!shipping.length || shipping.some(method => method.id === draft.shippingType));
+    shipping.some(method => method.id === draft.shippingType);
   const saveDetails = () => {
     if (!canSave) return;
     setCartItems(lines => {
