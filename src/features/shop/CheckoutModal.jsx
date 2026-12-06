@@ -76,7 +76,7 @@ export default function CheckoutModal({
           items: cartItems,
           address,
           acceptedTerms: consent,
-          policyVersion: POLICY_VERSION,
+          policyVersion: store?.policyVersion || POLICY_VERSION,
           checkoutKey: key,
         },
       });
@@ -123,6 +123,13 @@ export default function CheckoutModal({
             <p className="commerce-note">
               Pedido pendiente de pago. No se ha realizado ningún cobro.
             </p>
+            {order.shipping?.some(m => m.id === "pickup") && (
+              <p className="commerce-note">
+                Recolección en sucursal: después de confirmar tu pago, el vivero
+                puede tardar hasta 24 horas en asignar la fecha y hora.
+                Consúltalas en Mi perfil → Mis pedidos y Notificaciones.
+              </p>
+            )}
             {store?.paymentsEnabled ? (
               <button disabled={busy} onClick={pay}>
                 Pagar con Mercado Pago ↗
@@ -203,15 +210,26 @@ export default function CheckoutModal({
                       Fecha prevista de compra:{" "}
                       {new Date(quote.purchasedAt).toLocaleDateString("es-MX")}
                     </p>
-                    <p>
-                      Entrega aproximada: {quote.estimatedDelivery.from} a{" "}
-                      {quote.estimatedDelivery.to}.{" "}
-                      {quote.estimatedDelivery.basis}
-                    </p>
+                    {quote.shipping.some(m => m.id !== "pickup") && (
+                      <p>
+                        Entrega aproximada: {quote.estimatedDelivery.from} a{" "}
+                        {quote.estimatedDelivery.to}.{" "}
+                        {quote.estimatedDelivery.basis}
+                      </p>
+                    )}
+                    {quote.shipping.some(m => m.id === "pickup") && (
+                      <p className="commerce-note">
+                        <strong>Recoger en sucursal:</strong> la fecha y hora
+                        serán asignadas por el vivero después de que se confirme
+                        el pago. Este proceso puede tardar hasta 24 horas.
+                        Podrás consultar la programación en Mi perfil →
+                        Mis pedidos y recibirás un aviso dentro de la página.
+                      </p>
+                    )}
                     <p>
                       <small>
-                        Se cobra una tarifa por método de envío usado en el
-                        pedido, sin multiplicarla por producto.
+                        El total y el tiempo aproximado corresponden al método
+                        de entrega seleccionado. Los plazos no son garantizados.
                       </small>
                     </p>
                   </>
