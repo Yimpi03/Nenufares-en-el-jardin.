@@ -400,12 +400,14 @@ app.post("/api/admin/orders/:id/delivery", admin, wrap(async (req, res) => {
           typeof pickupNote !== "string" || pickupNote.length > 500 ||
           typeof collected !== "boolean")
         fail("Revisa la fecha, hora e indicaciones de recolección.");
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(pickupDate) ||
-          !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(pickupTime))
+      if (!new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").test(pickupDate) ||
+          !new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$").test(pickupTime))
         fail("Indica una fecha y una hora válidas.");
       const localAppointment = new Date(pickupDate + "T" + pickupTime + ":00-06:00");
+      const calendarDate = new Date(pickupDate + "T12:00:00Z");
       if (Number.isNaN(localAppointment.getTime()) ||
-          new Date(localAppointment.getTime()).toLocaleDateString("en-CA", {timeZone:"America/Merida",year:"numeric",month:"2-digit",day:"2-digit"}) !== pickupDate)
+          Number.isNaN(calendarDate.getTime()) ||
+          calendarDate.toISOString().slice(0, 10) !== pickupDate)
         fail("La fecha de recolección no es válida.");
       const previous = delivery.pickup || {};
       if (!collected && localAppointment.getTime() <= Date.now())
