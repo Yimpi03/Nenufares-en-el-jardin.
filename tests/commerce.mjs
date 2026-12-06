@@ -911,6 +911,126 @@ try {
     method:"POST",cookie:c,body:{...pickupForm,collected:false},
   }),409);
 
+
+  // Clip v2: cobro redirigido sin usar una tarjeta real, verificaciones
+  // solamente contra la API simulada y nunca contra el body del webhook.
+  process.env.CLIP_API_KEY = "clip-automatic-test-key";
+  process.env.CLIP_API_SECRET = "clip-automatic-test-secret";
+  assert.equal((await call("/store")).body.paymentProvider, "clip");
+  assert.equal((await call("/store")).body.paymentsEnabled, true);
+  const clipOrder = (await query(
+    "INSERT INTO pedidos(usuario_id,nombre_cliente,email_cliente,total,datos) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id",
+    [customerRecord.id, "Comprador Clip", other.email, 85.70, JSON.stringify({
+      paymentStatus: "pendiente",
+      shipping: [{id:"local",label:"Local",minDays:1,maxDays:3}],
+      shippingType: "local"
+    })],
+  )).rows[0].id;
+  let clipCreates = 0;
+  const clipState = new Map();
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const u = String(url);
+    if (u === "https://api.payclip.com/v2/checkout" && options.method === "POST") {
+      clipCreates++;
+      assert.equal(options.headers.Authorization, "Basic " +
+        Buffer.from("clip-automatic-test-key:clip-automatic-test-secret").toString("base64"));
+      const request = JSON.parse(options.body);
+      assert.equal(request.currency,"MXN");
+      assert.deepEqual(request.custom_payment_options.payment_method_types, ["debit","credit"]);
+      assert.equal(request.override_settings.tip_enabled,false);
+      assert.equal(request.webhook_url,"https://shop.example.com/api/clip/webhook");
+      const id = randomUUID();
+      clipState.set(id,{amount:request.amount,metadata:request.metadata,status:"CHECKOUT_CREATED",receipt_no:null});
+      return new Response(JSON.stringify({
+        payment_request_id:id, payment_request_url:"https://pago.payclip.com/" + id,
+        status:"CHECKOUT_CREATED",expires_at:new Date(Date.now()+86400000).toISOString()
+      }),{status:200});
+    }
+    const paymentId = u.split("/").pop();
+    if (u.startsWith("https://api.payclip.com/v2/checkout/") && clipState.has(paymentId)) {
+      return new Response(JSON.stringify({
+        payment_request_id: paymentId, currency:"MXN", ...clipState.get(paymentId)
+      }),{status:200});
+    }
+    return previousFetch(url,options);
+  };
+  check(await call("/clip/checkout/order/" + clipOrder, {
+    method:"POST", cookie:c,
+  }),404);
+  const firstClip = await call("/clip/checkout/order/" + clipOrder, {
+    method:"POST", cookie:otherCookie,
+  });
+  check(firstClip,200);
+  assert.match(firstClip.body.url,/^https:\/\/pago\.payclip\.com\//);
+  assert.equal(clipCreates,1);
+  const requestIdClip = firstClip.body.paymentRequestId;
+  const retryClip = await call("/clip/checkout/order/" + clipOrder, {
+    method:"POST", cookie:otherCookie,
+  });
+  check(retryClip,200);
+  assert.equal(retryClip.body.url,firstClip.body.url);
+  assert.equal(clipCreates,1);
+  check(await call("/clip/verify/order/" + clipOrder,{
+    method:"POST",cookie:c,
+  }),404);
+  const forgedWebhook = {origin:"checkout-api",id:randomUUID(),event_type:"UPDATE"};
+  check(await call("/clip/webhook",{method:"POST",body:forgedWebhook}),200);
+  assert.equal((await call("/orders",{cookie:otherCookie})).body.find(o => o.id===String(clipOrder)).paymentStatus,"pendiente");
+  // El cliente no puede aprobar el cobro manipulando una URL ni un webhook.
+  check(await call("/clip/webhook",{
+    method:"POST",body:{origin:"checkout-api",id:requestIdClip,event_type:"UPDATE",status:"CHECKOUT_COMPLETED"}
+  }),200);
+  assert.equal((await call("/orders",{cookie:otherCookie})).body.find(o => o.id===String(clipOrder)).paymentStatus,"pendiente");
+  const correctState = clipState.get(requestIdClip);
+  clipState.set(requestIdClip,{...correctState,amount:1,status:"CHECKOUT_COMPLETED",receipt_no:"receipt-clip-01"});
+  check(await call("/clip/webhook",{
+    method:"POST",body:{origin:"checkout-api",id:requestIdClip,event_type:"UPDATE"}
+  }),409);
+  assert.equal((await call("/orders",{cookie:otherCookie})).body.find(o => o.id===String(clipOrder)).paymentStatus,"pendiente");
+  clipState.set(requestIdClip,{...correctState,status:"CHECKOUT_COMPLETED",receipt_no:"receipt-clip-01"});
+  check(await call("/clip/webhook",{
+    method:"POST",body:{origin:"checkout-api",id:requestIdClip,event_type:"UPDATE"}
+  }),200);
+  check(await call("/clip/webhook",{
+    method:"POST",body:{origin:"checkout-api",id:requestIdClip,event_type:"UPDATE"}
+  }),200);
+  const confirmedClipOrder = (await call("/orders",{cookie:otherCookie})).body.find(o=>o.id===String(clipOrder));
+  assert.equal(confirmedClipOrder.paymentStatus,"approved");
+  assert.equal(confirmedClipOrder.paymentProvider,"clip");
+  assert.equal(confirmedClipOrder.paymentId,"clip:receipt-clip-01");
+  assert.equal(confirmedClipOrder.estimatedDelivery.basis.startsWith("Desde"),true);
+  check(await call("/clip/verify/order/" + clipOrder,{method:"POST",cookie:otherCookie}),200);
+  check(await call("/clip/checkout/order/" + clipOrder,{method:"POST",cookie:otherCookie}),409);
+  assert.equal((await query("SELECT COUNT(*)::integer AS n FROM payment_receipts WHERE payment_id='clip:receipt-clip-01'")).rows[0].n,1);
+  assert.equal((await query("SELECT COUNT(*)::integer AS n FROM customer_notifications WHERE pedido_id=$1",[clipOrder])).rows[0].n,1);
+
+  // Reservaciones: los boletos QR no se habilitan hasta que Clip aprueba.
+  const clipReservationId = randomUUID();
+  await query("INSERT INTO reservas(id,evento_id,usuario_id,nombre,email,lugares,total) VALUES($1,2,$2,'Prueba Clip',$3,1,35)",
+    [clipReservationId,customerRecord.id,other.email]);
+  const reservationCheckout = await call("/clip/checkout/reservation/" + clipReservationId,{
+    method:"POST",cookie:otherCookie,
+  });
+  check(reservationCheckout,200);
+  const reservationAttempt = reservationCheckout.body.paymentRequestId;
+  assert.equal(clipCreates,2);
+  assert.equal((await call("/my-reservations",{cookie:otherCookie})).body
+    .find(r=>r.id===clipReservationId).estado,"pendiente");
+  const reservationState = clipState.get(reservationAttempt);
+  clipState.set(reservationAttempt,{...reservationState,status:"CHECKOUT_COMPLETED",receipt_no:"receipt-clip-02"});
+  check(await call("/clip/verify/reservation/" + clipReservationId,{
+    method:"POST",cookie:otherCookie,
+  }),200);
+  const clipReservation = (await call("/my-reservations",{cookie:otherCookie})).body.find(r=>r.id===clipReservationId);
+  assert.equal(clipReservation.estado,"confirmada");
+  assert.equal((await query("SELECT payment_id FROM reservas WHERE id=$1",[clipReservationId])).rows[0].payment_id,"clip:receipt-clip-02");
+  // No dejan de funcionar los pagos anteriores de Mercado Pago.
+  assert.equal((await query("SELECT estado FROM payment_receipts WHERE payment_id='123456'")).rows[0].estado,"approved");
+  globalThis.fetch = previousFetch;
+  delete process.env.CLIP_API_KEY;
+  delete process.env.CLIP_API_SECRET;
+
   for (let i = 0; i < 10; i++)
     check(
       await call("/login", {
