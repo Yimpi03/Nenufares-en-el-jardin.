@@ -64,7 +64,11 @@ UPDATE shipping_methods SET enabled=FALSE WHERE id='air';
 -- con capacidad editable. Nunca asignamos una tarifa nacional inventada.
 ALTER TABLE shipping_methods ADD COLUMN IF NOT EXISTS items_per_box INTEGER NOT NULL DEFAULT 2 CHECK (items_per_box BETWEEN 1 AND 1000);
 -- El vivero confirmó recolección únicamente para peces.
-UPDATE shipping_methods SET families='["fish"]'::jsonb WHERE id='pickup';
+UPDATE shipping_methods SET families='["fish"]'::jsonb,
+  enabled=TRUE,cost=0,quote_required=FALSE,label='Recoger en sucursal',
+  carrier='Sucursal del vivero',
+  notes='Gratis y exclusivo para peces. Fecha y hora asignadas por el administrador después de confirmar el pago.'
+WHERE id='pickup';
 -- Local: un viaje consolidado por 350 MXN hasta que el administrador modifique
 -- la tarifa. Respetamos cualquier tarifa previamente configurada.
 UPDATE shipping_methods SET cost=350,quote_required=FALSE,notes='Una tarifa por viaje a una dirección, siempre que todo quepa en el vehículo.'
