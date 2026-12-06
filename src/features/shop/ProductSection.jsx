@@ -1,5 +1,5 @@
 import { useModuleText } from "../../commerce/useModuleText";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CatalogImage from "../../components/common/CatalogImage";
 import Gallery from "../../commerce/Gallery";
 import { PolicyLink } from "../../commerce/Policies";
@@ -20,13 +20,22 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
     setProduct(p);
     setQuantity(1);
     setSize("mediano");
-    setMethod("pickup");
+    const compatible = (store?.shipping || []).filter(m => m.families.includes(family(p.category)));
+    setMethod((compatible.find(m => m.id === "pickup") || compatible.find(m => m.id === "local") || compatible[0])?.id || "");
   };
+  useEffect(() => {
+    if (!product) return;
+    const compatible = (store?.shipping || []).filter(m => m.families.includes(family(product.category)));
+    if (compatible.length && !compatible.some(m => m.id === method))
+      setMethod((compatible.find(m => m.id === "pickup") || compatible.find(m => m.id === "local") || compatible[0]).id);
+  }, [product, method, store]);
   const matches = productsData.filter(
     (p) =>
       (filter === "Todo" || family(p.category) === filter) &&
       `${p.name} ${p.description}`.toLowerCase().includes(search.toLowerCase()),
   );
+  const availableMethods = (store?.shipping || []).filter(m =>
+    product && m.families.includes(family(product.category)));
   const unit = product
     ? effectivePrice(
         product.basePrice ?? product.price,
@@ -174,11 +183,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                     value={method}
                     onChange={(e) => setMethod(e.target.value)}
                   >
-                    {(store?.shipping || [])
-                      .filter((m) =>
-                        m.families.includes(family(product.category)),
-                      )
-                      .map((m) => (
+                    {availableMethods.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.label} ·{" "}
                           {m.quoteRequired ? "Por cotizar" : money(m.cost)}
@@ -204,6 +209,7 @@ export default function ProductSection({ productsData = [], onAddToCart }) {
                 <button
                   disabled={
                     !store ||
+                    !availableMethods.some(m => m.id === method) ||
                     product.stock < quantity ||
                     quantity < 1 ||
                     !Number.isInteger(quantity)
