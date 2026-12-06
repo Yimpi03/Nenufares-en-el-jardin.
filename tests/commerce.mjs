@@ -840,8 +840,8 @@ try {
     originalPolicyStore.policies.find(p => p.id === "terms").body);
   assert.notEqual(restoredPolicyStore.policyVersion, changedPolicyStore.policyVersion);
 
-  // Persistente y privado: el administrador programa cada modalidad por
-  // separado; una compra mixta no termina hasta completar ambas partes.
+  // La cita no aparece hasta que el administrador la guarda en el pedido.
+  // Una compra mixta no finaliza hasta que ambas entregas estén completadas.
   const customerRecord = (await query("SELECT id FROM usuarios WHERE email=$1", [other.email])).rows[0];
   const notificationOrder = (await query(
     "INSERT INTO pedidos(usuario_id,nombre_cliente,email_cliente,total,datos) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id",
@@ -852,6 +852,9 @@ try {
       shippingType: "pickup, local",
     })],
   )).rows[0].id;
+  const initiallyPending = (await call("/orders",{cookie:otherCookie})).body
+    .find(o=>o.id===String(notificationOrder));
+  assert.equal(initiallyPending.delivery?.pickup?.pickupDate,undefined);
   const pickupDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0,10);
   const pickupForm = {methodId:"pickup",pickupDate,pickupTime:"11:30",pickupNote:"Traer folio.",collected:false};
   check(await call("/admin/orders/" + notificationOrder + "/delivery", {
@@ -873,17 +876,13 @@ try {
   });
   check(noChange,200);
   assert.equal(noChange.body.changed,false);
-  let inbox = await call("/notifications",{cookie:otherCookie});
-  check(inbox,200);
-  assert.equal(inbox.body.length,1);
-  assert.equal(inbox.body[0].type,"pickup_scheduled");
-  check(await call("/notifications/" + inbox.body[0].id + "/read",{
-    method:"POST",cookie:c,
-  }),404);
-  check(await call("/notifications/" + inbox.body[0].id + "/read",{
-    method:"POST",cookie:otherCookie,
-  }),200);
-  assert.ok((await call("/notifications",{cookie:otherCookie})).body[0].readAt);
+  const pickupVisible = (await call("/orders",{cookie:otherCookie})).body
+    .find(o=>o.id===String(notificationOrder));
+  assert.equal(pickupVisible.delivery.pickup.pickupDate,pickupDate);
+  assert.equal(pickupVisible.delivery.pickup.pickupTime,"11:30");
+  assert.equal(pickupVisible.delivery.pickup.pickupNote,"Traer folio.");
+  // No se emiten notificaciones nuevas: Mis pedidos es la fuente de la cita.
+  assert.equal((await call("/notifications",{cookie:otherCookie})).body.length,0);
   check(await call("/admin/orders/" + notificationOrder + "/delivery", {
     method:"POST",cookie:c,
     body:{methodId:"local",stage:"entregado",shippingNote:"",trackingNumber:""},
@@ -906,10 +905,8 @@ try {
     .find(o=>o.id===String(notificationOrder));
   assert.equal(completed.status,"Entregado");
   assert.equal(completed.delivery.pickup.collected,true);
-  inbox = await call("/notifications",{cookie:otherCookie});
-  assert.equal(inbox.body.length,5);
-  assert.equal(inbox.body[0].type,"pickup_completed");
-  assert.equal((await call("/notifications",{cookie:c})).body.some(n=>n.orderId===notificationOrder),false);
+  assert.equal((await call("/notifications",{cookie:otherCookie})).body.length,0);
+  assert.equal((await query("SELECT COUNT(*)::integer AS n FROM customer_notifications WHERE pedido_id=$1",[notificationOrder])).rows[0].n,0);
   check(await call("/admin/orders/" + notificationOrder + "/delivery",{
     method:"POST",cookie:c,body:{...pickupForm,collected:false},
   }),409);

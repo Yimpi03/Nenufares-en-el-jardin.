@@ -1,7 +1,6 @@
 import { useModuleText } from "../../commerce/useModuleText";
 import { useState, useEffect, useRef } from 'react';
-import { ShoppingBag, User, Menu, X, Bell } from 'lucide-react';
-import { api } from '../../api';
+import { ShoppingBag, User, Menu, X } from 'lucide-react';
 import AuthModal from './AuthModal';
 import UserProfileModal from './UserProfileModal';
 import './Navbar.css';
@@ -20,24 +19,8 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout,
 
   useEffect(()=>{const open=()=>setIsAuthOpen(true);window.addEventListener('nenufares:auth-required',open);return()=>window.removeEventListener('nenufares:auth-required',open);},[]);
   const [profileTab, setProfileTab] = useState('orders');
-  const [unreadNotices, setUnreadNotices] = useState(0);
   useEffect(() => {
-    if (userSession?.role !== 'client') { setUnreadNotices(0); return; }
-    let alive = true;
-    const loadNotices = () => api('/notifications')
-      .then(list => { if (alive) setUnreadNotices(Array.isArray(list) ? list.filter(item => !item.readAt).length : 0); })
-      .catch(() => { /* El botón del perfil seguirá funcionando si el servicio de avisos falla. */ });
-    loadNotices();
-    window.addEventListener('focus', loadNotices);
-    window.addEventListener('nenufares:updated', loadNotices);
-    const interval = window.setInterval(loadNotices, 45000);
-    return () => { alive = false; window.clearInterval(interval);
-      window.removeEventListener('focus', loadNotices);
-      window.removeEventListener('nenufares:updated', loadNotices);
-    };
-  }, [userSession?.email, userSession?.role]);
-  useEffect(() => {
-    const open = (event) => { const tab = event.detail?.tab; setProfileTab(tab === 'reservations' || tab === 'notifications' ? tab : 'orders'); setIsProfileOpen(true); };
+    const open = (event) => { const tab = event.detail?.tab; setProfileTab(tab === 'reservations' ? tab : 'orders'); setIsProfileOpen(true); };
     window.addEventListener('nenufares:open-account', open);
     return () => window.removeEventListener('nenufares:open-account', open);
   }, []);
@@ -69,14 +52,6 @@ const Navbar = ({ onOpenCart, cartCount, userSession, onSessionChange, onLogout,
         </ul>
 
         <div className="navbar-actions"><button className="atelier-menu-toggle" aria-label={menuOpen?'Cerrar menú':'Abrir menú'} aria-expanded={menuOpen} aria-controls="store-navigation" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button>
-          {userSession?.role === 'client' && (
-            <button type="button" className="account-notifications-trigger"
-              onClick={() => { setProfileTab('notifications'); setIsProfileOpen(true); }}
-              aria-label={unreadNotices ? 'Ver notificaciones: ' + unreadNotices + ' sin leer' : 'Ver notificaciones'}>
-              <Bell size={20}/>
-              {unreadNotices > 0 && <span className="account-unread-count">{unreadNotices > 99 ? '99+' : unreadNotices}</span>}
-            </button>
-          )}
           {/* Si hay una sesión activa de cliente, muestra su nombre y abre el perfil */}
           {userSession ? (
             <div className="user-logged-box" onClick={() => { setProfileTab('orders'); setIsProfileOpen(true); }} title="Ver mis pedidos y reservaciones">

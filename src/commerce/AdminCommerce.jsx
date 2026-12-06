@@ -252,7 +252,7 @@ export default function AdminCommerce({ tab, embedded = false, onManagePickups }
                   <p className="inv-pickup-description">
                     Después de confirmarse el pago, el administrador programa la fecha y la hora
                     para <strong>cada pedido</strong>. El cliente puede consultar la cita en
-                    <strong> Mi perfil → Mis pedidos</strong> y recibirá una notificación en la página.
+                    <strong> Mi perfil → Mis pedidos</strong> una vez que el administrador guarde la programación.
                   </p>
                   <p className="inv-pickup-help">
                     El cliente será informado antes de pagar de que la asignación puede tardar

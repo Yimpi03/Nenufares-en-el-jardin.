@@ -3,7 +3,7 @@ import { api } from '../../api';
 import Tickets from '../../commerce/Tickets';
 import {
   X, MapPin, Package, Truck, CheckCircle2, Circle, Ticket,
-  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle, Trash2, Bell
+  Pencil, Save, LogOut, CalendarDays, Clock3, AlertCircle, Trash2
 } from 'lucide-react';
 import { deliveryFilters, deliveryType, orderDeliveryMethods, orderMatchesDelivery,
   shipmentSteps, shipmentStage, shipmentStepLabel } from '../../../shared/delivery.js';
@@ -37,13 +37,11 @@ export default function UserProfileModal({
   const [expandedReservation, setExpandedReservation] = useState(null);
   const [reservationFilter, setReservationFilter] = useState('activas');
   const [deliveryFilter, setDeliveryFilter] = useState('all');
-  const [notifications, setNotifications] = useState([]);
 
   const refreshData = useCallback(async () => {
-    const [o, a, r, n] = await Promise.all([
-      api('/orders'), api('/address'), api('/my-reservations'), api('/notifications')
+    const [o, a, r] = await Promise.all([
+      api('/orders'), api('/address'), api('/my-reservations')
     ]);
-    setNotifications(Array.isArray(n) ? n : []);
     setOrders(Array.isArray(o) ? o : []);
     setReservations(Array.isArray(r) ? r : []);
     const nextAddress = { ...emptyAddress, ...(a || {}) };
@@ -60,7 +58,7 @@ export default function UserProfileModal({
     const onUpdate = () => refreshData().catch(e => setError(e.message));
     window.addEventListener('nenufares:updated', onUpdate);
     window.addEventListener('focus', onUpdate);
-    const interval = window.setInterval(onUpdate, 45000);
+    const interval = window.setInterval(onUpdate, 30000);
     return () => {
       window.removeEventListener('nenufares:updated', onUpdate);
       window.removeEventListener('focus', onUpdate);
@@ -87,15 +85,6 @@ export default function UserProfileModal({
   const paidOrders = orders.filter(o => isPaid(o) || isCanceled(o.status));
   const unpaidOrders = orders.filter(o => !isPaid(o) && !isCanceled(o.status));
   const shownPaidOrders = paidOrders.filter(o => orderMatchesDelivery(o, deliveryFilter));
-  const unreadNotifications = notifications.filter(n => !n.readAt).length;
-  const readNotification = (notification) => run(async () => {
-    if (!notification.readAt) {
-      await api('/notifications/' + notification.id + '/read', { method: 'POST' });
-      await refreshData();
-      window.dispatchEvent(new Event('nenufares:updated'));
-    }
-  });
-
   const run = async (fn) => {
     setBusy(true);
     setError('');
@@ -180,7 +169,6 @@ export default function UserProfileModal({
 
   const tabs = [
     { id: 'orders', label: 'Mis pedidos', Icon: Package },
-    { id: 'notifications', label: 'Notificaciones', Icon: Bell },
     { id: 'address', label: 'Mis direcciones', Icon: MapPin },
     { id: 'reservations', label: 'Mis reservaciones', Icon: Ticket }
   ];
@@ -207,7 +195,7 @@ export default function UserProfileModal({
               className={'profile-tab-btn' + (activeTab === id ? ' active' : '')}
               onClick={() => { setActiveTab(id); setError(''); setNotice(''); }}
               aria-current={activeTab === id ? 'page' : undefined}
-            ><Icon size={19}/>{label}{id === 'notifications' && unreadNotifications > 0 && <span className="profile-tab-unread" aria-label={String(unreadNotifications) + ' avisos nuevos'}>{unreadNotifications}</span>}</button>)}
+            ><Icon size={19}/>{label}</button>)}
           </nav>
           <button type="button" className="btn-logout-header" onClick={() => { onLogout?.(); onClose(); }}>
             <LogOut size={18}/> Cerrar sesión
@@ -222,7 +210,7 @@ export default function UserProfileModal({
           {activeTab === 'orders' && <section className="profile-tab-pane" aria-label="Mis pedidos">
             <div className="profile-pane-header">
               <h2>Mis pedidos</h2>
-              <p>Filtra por modalidad y consulta la recolección o las cuatro etapas de tus envíos. Los avisos importantes también aparecen en Notificaciones.</p>
+              <p>Filtra tus pedidos por tipo de entrega. Cuando el vivero asigne la fecha y hora para recoger tus peces, aparecerán aquí.</p>
             </div>
             <div className="profile-delivery-filters" aria-label="Filtrar pedidos por modalidad de entrega">
               {deliveryFilters.map(option => <button key={option.id} type="button" disabled={option.disabled}
@@ -276,7 +264,7 @@ export default function UserProfileModal({
                                 : <div className="profile-pickup-pending">
                                     <Clock3 size={19}/>
                                     <div><strong>Fecha y hora por confirmar</strong>
-                                      <p>El vivero puede tardar hasta 24 horas después de confirmar tu pago en asignar la fecha y hora de recolección de tus peces. Revísalas aquí y en Notificaciones.</p>
+                                      <p>El vivero puede tardar hasta 24 horas después de confirmar tu pago en asignar la fecha y hora de recolección de tus peces. Vuelve a consultar este pedido para ver la fecha y hora confirmadas.</p>
                                     </div>
                                   </div>}
                           </div>;
@@ -322,28 +310,6 @@ export default function UserProfileModal({
                 <button type="button" disabled={busy} onClick={() => pay('order',order.id)}>Completar pago</button>
               </div>)}
             </div>}
-          </section>}
-
-          {activeTab === 'notifications' && <section className="profile-tab-pane" aria-label="Notificaciones">
-            <div className="profile-pane-header">
-              <h2>Notificaciones {unreadNotifications > 0 && <span className="profile-notification-count">{unreadNotifications} nuevas</span>}</h2>
-              <p>Te avisaremos aquí cuando el vivero programe una recolección o actualice tus envíos. Los avisos se conservan en tu cuenta, aunque cierres la página.</p>
-            </div>
-            {!loading && notifications.length === 0 && <p className="profile-empty">Todavía no tienes notificaciones de tus pedidos.</p>}
-            <div className="profile-notifications-list">
-              {notifications.map(n => <article className={'profile-notification' + (!n.readAt ? ' unread' : '')} key={n.id}>
-                <div className="profile-notification-icon"><Bell size={18}/></div>
-                <div className="profile-notification-content">
-                  <h3>{n.title}</h3>
-                  <p>{n.message}</p>
-                  <small>{new Date(n.createdAt).toLocaleString('es-MX',{timeZone:'America/Merida'})}</small>
-                  <div className="profile-notification-actions">
-                    {!n.readAt && <button type="button" disabled={busy} onClick={() => readNotification(n)}>Marcar como leída</button>}
-                    {n.orderId && <button type="button" onClick={() => { setDeliveryFilter('all');setActiveTab('orders'); }}>Ver mis pedidos</button>}
-                  </div>
-                </div>
-              </article>)}
-            </div>
           </section>}
 
           {activeTab === 'reservations' && <section className="profile-tab-pane" aria-label="Mis reservaciones">

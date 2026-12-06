@@ -928,18 +928,3 @@
 .profile-tracking-number,.profile-shipping-note,.profile-shipping-estimate,.profile-tracking-updated{margin:12px 0 0!important;color:#536c58;font-size:.78rem;line-height:1.55;overflow-wrap:anywhere}
 .profile-shipping-note{border-left:3px solid #bfcdba;padding-left:11px}
 .profile-tracking-updated{color:#8b998b;font-size:.7rem}
-.profile-tab-unread{display:inline-flex;min-width:20px;height:20px;justify-content:center;align-items:center;background:#a64f36;color:white;border-radius:100px;padding:0 5px;font-size:.7rem;margin-left:auto}
-.profile-notification-count{font:700 .75rem system-ui,sans-serif;background:#e4efdc;color:#2e7443;border-radius:20px;padding:5px 10px;vertical-align:middle;white-space:nowrap}
-.profile-notifications-list{display:grid;gap:10px}
-.profile-notification{display:flex;align-items:flex-start;gap:13px;border-radius:12px;border:1px solid #e0e7dc;padding:17px;background:#fff}
-.profile-notification.unread{border-color:#b3d5b4;background:#f1f8ed}
-.profile-notification-icon{display:grid;place-items:center;min-width:39px;height:39px;border-radius:11px;background:#e7f0e2;color:#3e7750}
-.profile-notification-content{min-width:0;flex:1}
-.profile-notification h3{font:600 .95rem Georgia,serif;color:#2c5c3f;margin:1px 0 6px}
-.profile-notification p{font-size:.82rem;color:#5b705d;line-height:1.55;margin:0 0 8px}
-.profile-notification small{font-size:.7rem;color:#829584}
-.profile-notification-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.profile-notification-actions button{background:#fff;border:1px solid #c8dcc9;color:#2a6440;border-radius:7px;padding:8px 11px;font-size:.74rem;cursor:pointer}
-.profile-notification-actions button:hover{background:#e8f2e5}
-.profile-notification-actions button:disabled{opacity:.6;cursor:not-allowed}
-@media(max-width:580px){.profile-four-steps .t-step small{font-size:.61rem}.profile-fulfillment-card{padding:13px}.profile-notification{padding:12px}.profile-delivery-filters button{font-size:.72rem;padding:8px 10px}}
