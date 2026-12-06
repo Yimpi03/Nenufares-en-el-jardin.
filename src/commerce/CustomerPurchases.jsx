@@ -17,8 +17,8 @@ export default function CustomerPurchases({ user }) {
       Promise.all([api("/orders"), api("/my-reservations")])
         .then(([o, r]) => {
           if (live) {
-            setOrders(o);
-            setReservations(r);
+            setOrders(o.filter(item => item.paymentStatus === 'approved'));
+            setReservations(r.filter(item => item.estado === 'confirmada'));
           }
         })
         .catch((e) => {
@@ -43,11 +43,6 @@ export default function CustomerPurchases({ user }) {
       setBusy(false);
     }
   };
-  const pay = (kind, id) =>
-    action(async () => {
-      const r = await api(`/payments/${kind}/${id}`, { method: "POST" });
-      window.location.assign(r.url);
-    });
   return (
     <section className="commerce-panel" id="mis-compras">
       <h2>{text("0")} </h2>
@@ -94,11 +89,6 @@ export default function CustomerPurchases({ user }) {
               {l.quantity} × {l.title}
             </p>
           ))}
-          {o.paymentStatus !== "approved" && o.status !== "Cancelado" && (
-            <button disabled={busy} onClick={() => pay("order", o.id)}>
-              Pagar con Mercado Pago ↗
-            </button>
-          )}
         </details>
       ))}
       {reservations.map((r) => (
@@ -109,11 +99,6 @@ export default function CustomerPurchases({ user }) {
           <p>
             {r.usados} entradas utilizadas. Total: {money(r.total)}
           </p>
-          {r.estado !== "confirmada" && Number(r.total) > 0 && (
-            <button disabled={busy} onClick={() => pay("reservation", r.id)}>
-              Pagar reserva con Mercado Pago ↗
-            </button>
-          )}
           {r.estado === "confirmada" ? (
             <>
               <p>
