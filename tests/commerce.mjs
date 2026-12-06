@@ -57,7 +57,8 @@ const check = (r, status) => assert.equal(r.status, status, JSON.stringify(r));
 let payment = null;
 try {
   const store = (await call("/store")).body;
-  assert.equal(store.shipping.length, 6);
+  assert.equal(store.shipping.length, 2); // Solo local y recoger peces; DHL y Correos sin tarifa.
+  assert.equal(store.shipping.some(m => m.id === "air"), false);
   assert.equal(store.paymentsEnabled, false);
   assert.equal(store.packages[0].stock, 0);
   const user = {
@@ -242,14 +243,14 @@ try {
   check(await call('/manage/suppliers', {
     method: 'PUT', cookie: c, body: { upserts: [], deleted: [supplierData.id] },
   }), 200);
-  const methods = store.shipping;
+  const methods = (await call("/admin/commerce",{ cookie:c })).body.shipping;
   for (const id of ["local", "national"]) {
     const m = methods.find((x) => x.id === id);
     check(
       await call("/admin/shipping/" + id, {
         method: "PUT",
         cookie: c,
-        body: { ...m, cost: id === "local" ? 20 : 40, quoteRequired: false },
+        body: { ...m, cost: id === "local" ? 20 : 40, quoteRequired: false, enabled: true },
       }),
       200,
     );
@@ -341,8 +342,8 @@ try {
         ...order,
         checkoutKey: randomUUID(),
         items: [
-          { id: 1, quantity: 7 },
-          { id: 1, quantity: 7 },
+          { id: 1, quantity: 7, shippingType:"local" },
+          { id: 1, quantity: 7, shippingType:"local" },
         ],
       },
     }),
@@ -365,6 +366,12 @@ try {
   });
   check(mix, 200);
   assert.equal(mix.body.shippingCost, 60);
+  // Cálculo por caja, configurable en cada transportista y no por producto extra.
+  const nationalParcel = await call("/quote",{method:"POST",cookie:otherCookie,
+    body:{items:[{id:9,quantity:5,shippingType:"national"}]}});
+  check(nationalParcel,200);
+  assert.equal(nationalParcel.body.shipping[0].boxCount,3);
+  assert.equal(nationalParcel.body.shippingCost,120);
   assert.equal((await call("/orders", { cookie: c })).body.length, 1);
   assert.equal((await call("/admin/clients", { cookie: c })).body.length, 2);
   check(
@@ -397,11 +404,11 @@ try {
     body: {
       ...order,
       checkoutKey: randomUUID(),
-      items: [{ id: pkg.id, quantity: 1 }],
+      items: [{ id: pkg.id, quantity: 1, shippingType:"local" }],
     },
   });
   check(po, 201);
-  assert.equal(po.body.total, 123);
+  assert.equal(po.body.total, 143); // El paquete viaja por local (20 MXN en pruebas).
   check(
     await call("/manage/orders", {
       method: "PUT",
@@ -697,7 +704,7 @@ try {
     body: {
       ...order,
       checkoutKey: randomUUID(),
-      items: [{ id: 1, quantity: 1 }],
+      items: [{ id: 1, quantity: 1, shippingType:"local" }],
     },
   });
   check(retry, 201);
@@ -815,6 +822,80 @@ try {
   assert.equal(restoredPolicyStore.policies.find(p => p.id === "terms").body,
     originalPolicyStore.policies.find(p => p.id === "terms").body);
   assert.notEqual(restoredPolicyStore.policyVersion, changedPolicyStore.policyVersion);
+
+  // Persistente y privado: el administrador programa cada modalidad por
+  // separado; una compra mixta no termina hasta completar ambas partes.
+  const customerRecord = (await query("SELECT id FROM usuarios WHERE email=$1", [other.email])).rows[0];
+  const notificationOrder = (await query(
+    "INSERT INTO pedidos(usuario_id,nombre_cliente,email_cliente,total,datos) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id",
+    [customerRecord.id, "Cliente Prueba", other.email, 0, JSON.stringify({
+      paymentStatus: "approved",
+      shipping: [{id:"pickup",label:"Recoger en sucursal",carrier:"Sucursal"},
+                 {id:"local",label:"Envío local",carrier:"Repartidor del vivero"}],
+      shippingType: "pickup, local",
+    })],
+  )).rows[0].id;
+  const pickupDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0,10);
+  const pickupForm = {methodId:"pickup",pickupDate,pickupTime:"11:30",pickupNote:"Traer folio.",collected:false};
+  check(await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:otherCookie,body:pickupForm,
+  }),403);
+  check(await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:c,body:{...pickupForm,methodId:"air"},
+  }),400);
+  check(await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:c,body:{...pickupForm,pickupDate:"2025-01-01"},
+  }),400);
+  const booked = await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:c,body:pickupForm,
+  });
+  check(booked,200);
+  assert.equal(booked.body.changed,true);
+  const noChange = await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:c,body:pickupForm,
+  });
+  check(noChange,200);
+  assert.equal(noChange.body.changed,false);
+  let inbox = await call("/notifications",{cookie:otherCookie});
+  check(inbox,200);
+  assert.equal(inbox.body.length,1);
+  assert.equal(inbox.body[0].type,"pickup_scheduled");
+  check(await call("/notifications/" + inbox.body[0].id + "/read",{
+    method:"POST",cookie:c,
+  }),404);
+  check(await call("/notifications/" + inbox.body[0].id + "/read",{
+    method:"POST",cookie:otherCookie,
+  }),200);
+  assert.ok((await call("/notifications",{cookie:otherCookie})).body[0].readAt);
+  check(await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:c,
+    body:{methodId:"local",stage:"entregado",shippingNote:"",trackingNumber:""},
+  }),409);
+  for (const stage of ["paqueteria","camino","entregado"]) {
+    check(await call("/admin/orders/" + notificationOrder + "/delivery",{
+      method:"POST",cookie:c,
+      body:{methodId:"local",stage,shippingNote:"Salió el vehículo.",trackingNumber:""},
+    }),200);
+  }
+  const beforeCollection = (await call("/orders",{cookie:otherCookie})).body
+    .find(o=>o.id===String(notificationOrder));
+  assert.equal(beforeCollection.status,"Enviado");
+  assert.equal(beforeCollection.delivery.shipments.local.stage,"entregado");
+  assert.equal(beforeCollection.delivery.pickup.pickupDate,pickupDate);
+  check(await call("/admin/orders/" + notificationOrder + "/delivery", {
+    method:"POST",cookie:c,body:{...pickupForm,collected:true},
+  }),200);
+  const completed = (await call("/orders",{cookie:otherCookie})).body
+    .find(o=>o.id===String(notificationOrder));
+  assert.equal(completed.status,"Entregado");
+  assert.equal(completed.delivery.pickup.collected,true);
+  inbox = await call("/notifications",{cookie:otherCookie});
+  assert.equal(inbox.body.length,5);
+  assert.equal(inbox.body[0].type,"pickup_completed");
+  assert.equal((await call("/notifications",{cookie:c})).body.some(n=>n.orderId===notificationOrder),false);
+  check(await call("/admin/orders/" + notificationOrder + "/delivery",{
+    method:"POST",cookie:c,body:{...pickupForm,collected:false},
+  }),409);
 
   for (let i = 0; i < 10; i++)
     check(

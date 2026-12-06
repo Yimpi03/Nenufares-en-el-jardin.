@@ -40,3 +40,40 @@ ALTER TABLE reservas ADD COLUMN IF NOT EXISTS pago_confirmado_en TIMESTAMPTZ;
 -- Para registros anteriores al cambio, la API puede mostrar la fecha de
 -- actualización del comprobante como referencia, pero no la confunde
 -- con la primera confirmación real y no la almacena como si fuera exacta.
+
+-- Notificaciones persistentes y privadas para cada cliente.
+CREATE TABLE IF NOT EXISTS customer_notifications (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  pedido_id BIGINT REFERENCES pedidos(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL,
+  titulo TEXT NOT NULL,
+  mensaje TEXT NOT NULL,
+  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  leido_en TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS customer_notifications_user_latest
+ON customer_notifications(usuario_id, creado_en DESC, id DESC);
+
+-- El aéreo no podrá ofrecerse mientras el vivero no lo configure.
+-- No afecta la información de pedidos anteriores.
+UPDATE shipping_methods SET enabled=FALSE WHERE id='air';
+
+
+-- Tarifas administrables: cada transportista nacional cobra por cajas físicas,
+-- con capacidad editable. Nunca asignamos una tarifa nacional inventada.
+ALTER TABLE shipping_methods ADD COLUMN IF NOT EXISTS items_per_box INTEGER NOT NULL DEFAULT 2 CHECK (items_per_box BETWEEN 1 AND 1000);
+-- El vivero confirmó recolección únicamente para peces.
+UPDATE shipping_methods SET families='["fish"]'::jsonb WHERE id='pickup';
+-- Local: un viaje consolidado por 350 MXN hasta que el administrador modifique
+-- la tarifa. Respetamos cualquier tarifa previamente configurada.
+UPDATE shipping_methods SET cost=350,quote_required=FALSE,notes='Una tarifa por viaje a una dirección, siempre que todo quepa en el vehículo.'
+WHERE id='local' AND cost=0 AND quote_required=TRUE;
+-- Sin precio nacional configurado no debe anunciarse un cálculo falso ni
+-- obligarse al cliente a solicitar una cotización manual.
+UPDATE shipping_methods SET enabled=FALSE
+WHERE id IN ('national','correos_nacional') AND cost=0 AND quote_required=TRUE;
+-- Un solo servicio postal nacional, sin duplicarlo como retiro en Correos.
+UPDATE shipping_methods SET enabled=FALSE WHERE id='correos_sucursal';
+UPDATE shipping_methods SET carrier='DHL',label='DHL · envío nacional'
+WHERE id='national' AND carrier IN ('Por confirmar','');

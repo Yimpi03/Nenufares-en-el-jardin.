@@ -1,0 +1,28 @@
+name: Validar tienda
+on:
+  pull_request:
+    branches: [render-postgres]
+  push:
+    branches: [render-postgres]
+permissions:
+  contents: read
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Instalar dependencias del backend
+        run: npm ci --prefix Backend
+      - name: Probar compras, permisos y notificaciones
+        run: npm test
+      - name: Compilar frontend
+        run: npm run build

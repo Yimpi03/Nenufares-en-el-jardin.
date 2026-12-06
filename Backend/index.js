@@ -10,6 +10,7 @@ import pool from "./db.js";
 import { seed } from "./seed.js";
 import { installCommerce, migrateCommerce, productRow } from "./commerce.js";
 import { effectivePolicyVersion } from "../shared/commerce.js";
+import { orderDeliveryMethods, deliveryType, shipmentSteps, shipmentStage, shipmentStepLabel } from "../shared/delivery.js";
 
 export const app = express();
 const origin =
@@ -337,6 +338,166 @@ app.get(
     res.json(await orders(req.user.role === "admin" ? null : req.user.id)),
   ),
 );
+
+// Los avisos pertenecen únicamente a la sesión del cliente; no se exponen
+// por correo, en la página pública ni en cuentas de otros usuarios.
+app.get("/api/notifications", signedIn, wrap(async (req, res) => {
+  const result = await pool.query(
+    `SELECT id,pedido_id AS "orderId",tipo AS type,titulo AS title,
+            mensaje AS message,creado_en AS "createdAt",leido_en AS "readAt"
+     FROM customer_notifications
+     WHERE usuario_id=$1 ORDER BY creado_en DESC,id DESC LIMIT 100`,
+    [req.user.id],
+  );
+  res.json(result.rows);
+}));
+app.post("/api/notifications/:id/read", signedIn, wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) fail("Aviso inválido.");
+  const result = await pool.query(
+    "UPDATE customer_notifications SET leido_en=COALESCE(leido_en,NOW()) WHERE id=$1 AND usuario_id=$2 RETURNING id",
+    [id, req.user.id],
+  );
+  if (!result.rowCount) fail("Aviso no encontrado.", 404);
+  res.json({ success: true });
+}));
+
+// Cada modalidad que forma parte de una compra se gestiona por separado:
+// una misma orden puede combinar recolección y una o más paqueterías.
+app.post("/api/admin/orders/:id/delivery", admin, wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) fail("Pedido inválido.");
+  const { methodId } = req.body || {};
+  if (typeof methodId !== "string" || methodId.length > 80)
+    fail("Selecciona un método válido del pedido.");
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    const current = await db.query(
+      "SELECT id,usuario_id,estado,datos FROM pedidos WHERE id=$1 FOR UPDATE",
+      [id],
+    );
+    if (!current.rowCount) fail("Pedido no encontrado.", 404);
+    const row = current.rows[0];
+    if (row.datos?.paymentStatus !== "approved")
+      fail("Primero debe confirmarse el pago del pedido.", 409);
+    if (row.estado === "cancelado" || row.datos?.shippingCancelled)
+      fail("No puedes actualizar una entrega cancelada.", 409);
+    if (row.estado === "entregado")
+      fail("El pedido ya está entregado.", 409);
+    const methods = orderDeliveryMethods(row.datos);
+    if (!methods.some(method => method.id === methodId))
+      fail("Este pedido no incluye el método seleccionado.");
+    if (methodId === "air")
+      fail("El envío aéreo está deshabilitado.");
+    const delivery = row.datos?.delivery && typeof row.datos.delivery === "object"
+      ? { ...row.datos.delivery } : {};
+    const now = new Date().toISOString();
+    let title = "", message = "", type = "", changed = false;
+    if (methodId === "pickup") {
+      const { pickupDate, pickupTime, pickupNote = "", collected = false } = req.body || {};
+      if (typeof pickupDate !== "string" || typeof pickupTime !== "string" ||
+          typeof pickupNote !== "string" || pickupNote.length > 500 ||
+          typeof collected !== "boolean")
+        fail("Revisa la fecha, hora e indicaciones de recolección.");
+      if (!new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").test(pickupDate) ||
+          !new RegExp("^([01][0-9]|2[0-3]):[0-5][0-9]$").test(pickupTime))
+        fail("Indica una fecha y una hora válidas.");
+      const localAppointment = new Date(pickupDate + "T" + pickupTime + ":00-06:00");
+      const calendarDate = new Date(pickupDate + "T12:00:00Z");
+      if (Number.isNaN(localAppointment.getTime()) ||
+          Number.isNaN(calendarDate.getTime()) ||
+          calendarDate.toISOString().slice(0, 10) !== pickupDate)
+        fail("La fecha de recolección no es válida.");
+      const previous = delivery.pickup || {};
+      if (!collected && localAppointment.getTime() <= Date.now())
+        fail("La fecha de recolección debe ser futura.");
+      if (collected && !previous.pickupDate)
+        fail("Primero debes programar la recolección.", 409);
+      if (previous.collected && !collected)
+        fail("No es posible revertir una recolección completada.", 409);
+      const next = {
+        pickupDate, pickupTime, pickupNote: pickupNote.trim(), collected,
+        updatedAt: previous.updatedAt || now,
+      };
+      changed = previous.pickupDate !== next.pickupDate ||
+        previous.pickupTime !== next.pickupTime ||
+        (previous.pickupNote || "") !== next.pickupNote ||
+        Boolean(previous.collected) !== collected;
+      if (changed) next.updatedAt = now;
+      delivery.pickup = next;
+      if (changed) {
+        type = collected ? "pickup_completed" : "pickup_scheduled";
+        title = collected ? "Recolección completada" : "Fecha y hora de recolección confirmadas";
+        message = collected
+          ? `Tu pedido #${id} fue marcado como recogido en sucursal.`
+          : `Tu pedido #${id} tiene recolección programada para el ${pickupDate} a las ${pickupTime} h. Consulta Mis pedidos.`;
+      }
+    } else {
+      if (!["local", "national"].includes(deliveryType(methodId)))
+        fail("Este método de envío no se puede actualizar.");
+      const { stage, trackingNumber = "", shippingNote = "" } = req.body || {};
+      if (!shipmentSteps.some(step => step.id === stage) ||
+          typeof trackingNumber !== "string" || trackingNumber.length > 120 ||
+          typeof shippingNote !== "string" || shippingNote.length > 500)
+        fail("Revisa el estado, número de guía y observaciones.");
+      const shipments = delivery.shipments && typeof delivery.shipments === "object"
+        ? { ...delivery.shipments } : {};
+      const previous = shipments[methodId] || {};
+      const currentStage = shipmentStage({ ...row.datos, delivery }, methodId);
+      const currentIndex = shipmentSteps.findIndex(step => step.id === currentStage);
+      const newIndex = shipmentSteps.findIndex(step => step.id === stage);
+      if (newIndex < currentIndex || newIndex > currentIndex + 1)
+        fail("Avanza únicamente al siguiente estado de entrega.", 409);
+      const next = {
+        stage, trackingNumber: trackingNumber.trim(), shippingNote: shippingNote.trim(),
+        updatedAt: previous.updatedAt || now,
+      };
+      changed = previous.stage !== next.stage ||
+        (previous.trackingNumber || "") !== next.trackingNumber ||
+        (previous.shippingNote || "") !== next.shippingNote;
+      if (changed) next.updatedAt = now;
+      shipments[methodId] = next;
+      delivery.shipments = shipments;
+      if (changed) {
+        type = "shipment_updated";
+        const method = methods.find(m => m.id === methodId);
+        title = "Actualización de tu envío: " + (method.label || methodId);
+        message = `Pedido #${id}: ${shipmentStepLabel(stage, methodId === "local")}. Consulta Mis pedidos para ver los detalles.`;
+      }
+    }
+    if (changed) {
+      const fullyDelivered = methods.every(method =>
+        method.id === "pickup"
+          ? delivery.pickup?.collected === true
+          : delivery.shipments?.[method.id]?.stage === "entregado"
+      );
+      const anyTransport = Object.values(delivery.shipments || {}).some(s =>
+        ["paqueteria","camino","entregado"].includes(s?.stage)
+      );
+      const nextStatus = fullyDelivered ? "entregado" : anyTransport ? "enviado" : "procesando";
+      await db.query(
+        "UPDATE pedidos SET estado=$1,datos=jsonb_set(datos,'{delivery}',$2::jsonb,true) WHERE id=$3",
+        [nextStatus, JSON.stringify(delivery), id],
+      );
+      await db.query(
+        "INSERT INTO customer_notifications(usuario_id,pedido_id,tipo,titulo,mensaje) VALUES($1,$2,$3,$4,$5)",
+        [row.usuario_id, id, type, title, message],
+      );
+      await db.query(
+        "INSERT INTO commerce_audit(actor,accion,referencia) VALUES($1,$2,$3)",
+        [req.user.id, "actualizar_entrega", String(id) + ":" + methodId],
+      );
+    }
+    await db.query("COMMIT");
+    res.json({ success: true, changed });
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  } finally {
+    db.release();
+  }
+}));
 
 // "Eliminar" en la cuenta solo oculta un pedido entregado al comprador.
 // El pedido y sus registros siguen visibles para el administrador.

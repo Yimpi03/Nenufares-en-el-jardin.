@@ -100,7 +100,11 @@ export default function AdminCommerce({ tab, embedded = false }) {
     setNotice("");
     setData((d) => ({
       ...d,
-      [kind]: d[kind].map((x, i) => (i === index ? { ...x, [key]: value } : x)),
+      [kind]: d[kind].map((x, i) => i === index
+        ? kind === "shipping" && ["local","national","correos_nacional","pickup"].includes(x.id)
+          ? { ...x, [key]: value, quoteRequired: false }
+          : { ...x, [key]: value }
+        : x),
     }));
   };
   const setting = (key, value) => {
@@ -161,6 +165,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                     promotionPrice: null,
                     families: ["lotus"],
                     stock: 0,
+                    logisticsUnits: 1,
                     active: false,
                     theme: "card-green",
                   },
@@ -220,8 +225,10 @@ export default function AdminCommerce({ tab, embedded = false }) {
           <div className="inv-inline-note">
             <Info size={17} />
             <p>
-              Una tarifa por método utilizado en cada pedido. Activa el cobro
-              solo después de confirmar la ruta y su precio.
+              El envío local cobra una tarifa por viaje a la misma dirección.
+              DHL y Correos calculan las cajas según el número de productos
+              y el máximo permitido por caja. Configura sus precios antes de
+              habilitarlos. Los días mostrados son estimaciones de entrega.
             </p>
           </div>
           <div className="inv-config-grid">
@@ -251,6 +258,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                       </span>
                       <strong>
                         {m.quoteRequired ? "Por confirmar" : money(m.cost)}
+                        {["national","correos_nacional"].includes(m.id) && <small>por caja de hasta {m.itemsPerBox || 2} productos</small>}
                         <small>
                           {m.minDays}–{m.maxDays} días hábiles
                         </small>
@@ -260,7 +268,9 @@ export default function AdminCommerce({ tab, embedded = false }) {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      save(`/admin/shipping/${m.id}`, m);
+                      save(`/admin/shipping/${m.id}`, { ...m,
+                        quoteRequired: ["local","national","correos_nacional","pickup"].includes(m.id) ? false : m.quoteRequired
+                      });
                     }}
                   >
                     <div className="inv-form-grid">
@@ -302,6 +312,24 @@ export default function AdminCommerce({ tab, embedded = false }) {
                         </label>
                       ))}
                     </div>
+                    {["national","correos_nacional"].includes(m.id) && (
+                      <label>
+                        Máximo de productos físicos por caja
+                        <input type="number" min="1" max="1000" step="1" required
+                          value={m.itemsPerBox || 2}
+                          onChange={(e) => edit("shipping",i,"itemsPerBox",Number(e.target.value))}/>
+                        <small>Al rebasar esta cantidad, se calcula una caja adicional con la misma tarifa.</small>
+                      </label>
+                    )}
+                    {m.id === "local" && <p className="inv-form-hint">
+                      Se cobra una sola tarifa por viaje a una misma dirección, aunque el cliente compre varios productos, siempre que quepan en el vehículo.
+                    </p>}
+                    {m.id === "pickup" && <p className="inv-form-hint">
+                      Gratuito y disponible únicamente para peces. La fecha y hora se asignan después del pago en Gestión de Pedidos.
+                    </p>}
+                    {["air","correos_sucursal"].includes(m.id) && <p className="inv-form-hint">
+                      Método deshabilitado. El aéreo no se ofrecerá hasta contar con información del transportista; Correos utiliza su opción nacional.
+                    </p>}
                     <label>
                       Condiciones de entrega
                       <textarea
@@ -312,19 +340,11 @@ export default function AdminCommerce({ tab, embedded = false }) {
                         }
                       />
                     </label>
-                    <label className="inv-toggle-row">
-                      <span>
-                        <strong>Requiere cotización</strong>
-                        <small>Impide pagar hasta confirmar una tarifa.</small>
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={m.quoteRequired}
-                        onChange={(e) =>
-                          edit("shipping", i, "quoteRequired", e.target.checked)
-                        }
-                      />
-                    </label>
+                    <p className="inv-form-hint">
+                      {["national","correos_nacional"].includes(m.id)
+                        ? "Cálculo automático: cajas necesarias × tarifa por caja. No se solicitará cotización manual."
+                        : "El sistema aplica directamente el precio guardado para este método."}
+                    </p>
                     <label className="inv-toggle-row">
                       <span>
                         <strong>Método disponible</strong>
@@ -335,6 +355,7 @@ export default function AdminCommerce({ tab, embedded = false }) {
                       <input
                         type="checkbox"
                         checked={m.enabled}
+                        disabled={["air","correos_sucursal"].includes(m.id)}
                         onChange={(e) =>
                           edit("shipping", i, "enabled", e.target.checked)
                         }
@@ -466,6 +487,13 @@ export default function AdminCommerce({ tab, embedded = false }) {
                         edit("packages", i, "description", e.target.value)
                       }
                     />
+                  </label>
+                  <label>
+                    Cantidad de productos físicos dentro de este paquete
+                    <input type="number" min="1" max="1000" step="1" required
+                      value={p.logisticsUnits ?? 1}
+                      onChange={(e) => edit("packages",i,"logisticsUnits",Number(e.target.value))}/>
+                    <small>El sistema cuenta estas unidades para saber cuántas cajas de DHL o Correos se necesitan. Revisa el contenido real antes de activar envíos nacionales.</small>
                   </label>
                   <div className="inv-form-grid three">
                     {[

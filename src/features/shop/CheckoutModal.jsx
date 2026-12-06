@@ -76,7 +76,7 @@ export default function CheckoutModal({
           items: cartItems,
           address,
           acceptedTerms: consent,
-          policyVersion: POLICY_VERSION,
+          policyVersion: store?.policyVersion || POLICY_VERSION,
           checkoutKey: key,
         },
       });
@@ -123,6 +123,13 @@ export default function CheckoutModal({
             <p className="commerce-note">
               Pedido pendiente de pago. No se ha realizado ningún cobro.
             </p>
+            {order.shipping?.some(m => m.id === "pickup") && (
+              <p className="commerce-note">
+                Recolección en sucursal: después de confirmar tu pago, el vivero
+                puede tardar hasta 24 horas en asignar la fecha y hora.
+                Consúltalas en Mi perfil → Mis pedidos y Notificaciones.
+              </p>
+            )}
             {store?.paymentsEnabled ? (
               <button disabled={busy} onClick={pay}>
                 Pagar con Mercado Pago ↗
@@ -163,7 +170,10 @@ export default function CheckoutModal({
                         >
                           {store?.shipping
                             .filter((m) =>
-                              categories.every((f) => m.families.includes(f)),
+                              categories.every((f) => m.families.includes(f)) &&
+                              !(String(i.id).startsWith("promo-") &&
+                                (!Number.isSafeInteger(i.logisticsUnits) || i.logisticsUnits < 1) &&
+                                ["national","correos_nacional"].includes(m.id)),
                             )
                             .map((m) => (
                               <option key={m.id} value={m.id}>
@@ -190,6 +200,9 @@ export default function CheckoutModal({
                     {quote.shipping.map((m) => (
                       <p key={m.id}>
                         <strong>{m.label}</strong> · {m.carrier}
+                        {["national","correos_nacional"].includes(m.id)
+                          ? <> · {m.itemCount} productos en {m.boxCount} {m.boxCount === 1 ? "caja" : "cajas"} × {money(m.unitCost)} = <strong>{money(m.cost)}</strong></>
+                          : <> · <strong>{money(m.cost)}</strong></>}
                         <br />
                         {m.notes}
                       </p>
@@ -203,15 +216,26 @@ export default function CheckoutModal({
                       Fecha prevista de compra:{" "}
                       {new Date(quote.purchasedAt).toLocaleDateString("es-MX")}
                     </p>
-                    <p>
-                      Entrega aproximada: {quote.estimatedDelivery.from} a{" "}
-                      {quote.estimatedDelivery.to}.{" "}
-                      {quote.estimatedDelivery.basis}
-                    </p>
+                    {quote.shipping.some(m => m.id !== "pickup") && (
+                      <p>
+                        Entrega aproximada: {quote.estimatedDelivery.from} a{" "}
+                        {quote.estimatedDelivery.to}.{" "}
+                        {quote.estimatedDelivery.basis}
+                      </p>
+                    )}
+                    {quote.shipping.some(m => m.id === "pickup") && (
+                      <p className="commerce-note">
+                        <strong>Recoger en sucursal:</strong> la fecha y hora
+                        serán asignadas por el vivero después de que se confirme
+                        el pago. Este proceso puede tardar hasta 24 horas.
+                        Podrás consultar la programación en Mi perfil →
+                        Mis pedidos y recibirás un aviso dentro de la página.
+                      </p>
+                    )}
                     <p>
                       <small>
-                        Se cobra una tarifa por método de envío usado en el
-                        pedido, sin multiplicarla por producto.
+                        El total y el tiempo aproximado corresponden al método
+                        de entrega seleccionado. Los plazos no son garantizados.
                       </small>
                     </p>
                   </>
@@ -219,6 +243,9 @@ export default function CheckoutModal({
               </div>
               <div>
                 <h3>Datos de entrega o recolección</h3>
+                {quote?.shipping?.every(m => m.id === "pickup") && (
+                  <p className="commerce-note">Para recoger únicamente necesitas dejar un teléfono de contacto. Tu fecha y hora se programarán después del pago.</p>
+                )}
                 {Object.entries({
                   street: "Calle y número",
                   colony: "Colonia",
@@ -230,7 +257,7 @@ export default function CheckoutModal({
                   <label key={k}>
                     {label}
                     <input
-                      required={!["colony", "postalBranch"].includes(k)}
+                      required={k === "phone" || (!quote?.shipping?.every(m => m.id === "pickup") && !["colony", "postalBranch"].includes(k))}
                       maxLength="200"
                       value={address[k]}
                       onChange={(e) =>
