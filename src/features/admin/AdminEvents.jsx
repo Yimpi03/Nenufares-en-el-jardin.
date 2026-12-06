@@ -129,7 +129,7 @@ const AdminEvents = ({ eventsData, setEventsData }) => {
             <div className="ae-row">
               <div className="ae-field">
                 <label>Fecha</label>
-                <input type="date" name="date" value={formData.date} onChange={handleChange} required />
+                <input type="date" onClick={e=>{try{e.currentTarget.showPicker?.()}catch{ /* native fallback */ }}} name="date" value={formData.date} onChange={handleChange} required />
               </div>
               <div className="ae-field">
                 <label>Hora de inicio</label><input type="time" name="startTime" value={formData.startTime||""} onChange={handleChange} required/><label>Hora de finalización</label><input type="time" name="endTime" value={formData.endTime||""} onChange={handleChange} required/>
@@ -158,13 +158,7 @@ const AdminEvents = ({ eventsData, setEventsData }) => {
               </div>
             </div>
 
-            <div className="ae-field">
-              <label>URL de Imagen</label>
-              <div className="img-input-wrap">
-                <input type="text" name="image" placeholder="https://..." value={formData.image.startsWith("data:")?"":formData.image} onChange={handleChange} />
-                <ImageIcon size={16} className="img-ico" />
-              </div>
-            </div>
+
 
             <div className="ae-field">
               <label>Subir imagen desde el equipo</label><input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setUploading(true);setImageError('');try{const image=await prepareBrandLogo(file);setFormData(prev=>({...prev,image}));}catch(err){setImageError(err.message);}finally{setUploading(false);}}}/></div><div className="ae-field"><label>Descripción</label>
@@ -172,48 +166,8 @@ const AdminEvents = ({ eventsData, setEventsData }) => {
             </div>
             
             {imageError&&<p role="alert">{imageError}</p>}
-            <div className="ae-item-card">{formData.image&&<img className="ae-thumb" src={formData.image} alt="Vista previa"/>}<div className="ae-info"><strong>Vista previa: {formData.title||'Nuevo evento'}</strong><span>{formData.date} · {formData.startTime} – {formData.endTime}</span><span>{formData.location} · {Number(formData.price)===0?'Gratis':'{`ae-submit-btn ${editingId ? 'is-editing' : ''}`}>
-              {editingId ? <><Edit3 size={16} /> Guardar Cambios</> : <><Plus size={16} /> Publicar Evento</>}
-            </button>
-          </form>
-        </div>
-
-        {/* COLUMNA DERECHA: LISTA DE EVENTOS */}
-        <div className="admin-card-box">
-          <h3>Eventos Registrados ({eventsData.length})</h3>
-          
-          <div className="ae-list-scroll">
-            {eventsData.length === 0 ? (
-              <p className="ae-empty">No hay eventos publicados.</p>
-            ) : (
-              eventsData.map(ev => (
-                <div key={ev.id} className={`ae-item-card ${editingId === ev.id ? 'highlight-edit' : ''}`}>
-                  <img src={ev.image} alt={ev.title} className="ae-thumb" />
-                  <div className="ae-info">
-                    <h4>{ev.title}</h4>
-                    <span><Calendar size={11} /> {ev.date} · {ev.time}</span>
-                    <span><MapPin size={11} /> {ev.location}</span>
-                  </div>
-                  <div className="ae-actions">
-                    <button type="button" className="ae-btn-edit" onClick={() => handleOpenEdit(ev)} title="Editar">
-                      <Edit3 size={14} />
-                    </button>
-                    <button type="button" className="ae-btn-delete" onClick={() => handleDelete(ev.id)} title="Eliminar">
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default AdminEvents;+formData.price+' MXN'}</span><span>{formData.capacity} lugares · {formData.badge}</span></div></div>
-            <button disabled={uploading} type="submit" className={`ae-submit-btn ${editingId ? 'is-editing' : ''}`}>
+            <div className="ae-item-card">{formData.image&&<img className="ae-thumb" src={formData.image} alt="Vista previa"/>}<div className="ae-info"><strong>Vista previa: {formData.title||'Nuevo evento'}</strong><span>{formData.date} · {formData.startTime} – {formData.endTime}</span></div></div>
+            <button disabled={uploading} type="submit" className={editingId?'ae-submit-btn is-editing':'ae-submit-btn'}>
               {editingId ? <><Edit3 size={16} /> Guardar Cambios</> : <><Plus size={16} /> Publicar Evento</>}
             </button>
           </form>
