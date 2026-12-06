@@ -113,14 +113,19 @@ export default function CheckoutModal({
     setKey(crypto.randomUUID());
     onClose();
   };
+  const openCardCheckout = async (orderId) => {
+    // El servidor prepara el cobro con el importe almacenado del pedido.
+    // Nunca solicitamos ni almacenamos números de tarjeta en esta web.
+    const payment = await api("/payments/order/" + orderId, { method: "POST" });
+    window.location.assign(payment.url);
+  };
   const pay = async () => {
     setBusy(true);
     setError("");
     try {
-      const p = await api("/payments/order/" + order.id, { method: "POST" });
-      window.location.assign(p.url);
+      await openCardCheckout(order.id);
     } catch (e) {
-      setError(e.message);
+      setError("Tu pedido sigue registrado, pero no se pudo abrir el pago: " + e.message);
     } finally {
       setBusy(false);
     }
@@ -149,6 +154,16 @@ export default function CheckoutModal({
       setOrder(result);
       setCartItems([]);
       updated();
+      // Si el comercio está habilitado, continuar al pago con tarjeta en un
+      // solo recorrido. Si el redireccionamiento falla, queda visible el folio
+      // para reintentar sin registrar otro pedido ni descontar doble stock.
+      if (store?.paymentsEnabled) {
+        try {
+          await openCardCheckout(result.id);
+        } catch (paymentError) {
+          setError("El pedido se registró, pero el pago no pudo abrirse. Puedes reintentarlo: " + paymentError.message);
+        }
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -183,7 +198,7 @@ export default function CheckoutModal({
             {error && <p className="checkout-error" role="alert">{error}</p>}
             {store?.paymentsEnabled ? (
               <button type="button" className="checkout-primary checkout-confirm-pay" disabled={busy} onClick={pay}>
-                <CreditCard size={19}/>{busy ? "Abriendo pago…" : "Pagar con Mercado Pago"}<ArrowRight size={18}/>
+                <CreditCard size={19}/>{busy ? "Abriendo pago…" : "Pagar con tarjeta de crédito o débito"}<ArrowRight size={18}/>
               </button>
             ) : (
               <div className="checkout-info-box neutral">
@@ -372,11 +387,11 @@ export default function CheckoutModal({
                   )}
                   {error && <p className="checkout-error checkout-submit-error" role="alert">{error}</p>}
                   <button className="checkout-primary" type="submit" disabled={!canSubmit}>
-                    <ShieldCheck size={19}/>{busy ? "Registrando tu pedido…" : store?.paymentsEnabled ? "Confirmar y continuar al pago" : "Confirmar pedido"}
+                    <ShieldCheck size={19}/>{busy ? "Registrando tu pedido…" : store?.paymentsEnabled ? "Confirmar y pagar con tarjeta" : "Confirmar pedido"}
                     {!busy && <ArrowRight size={18}/>}
                   </button>
                   <div className="checkout-security-note"><ShieldCheck size={15}/>
-                    <span>Tu compra se registra primero. El pago, cuando está disponible, se realiza de forma segura en Mercado Pago, nunca dentro de este formulario.</span>
+                    <span>Tu compra se registra primero. Cuando el pago con tarjeta está disponible, se realiza en la página segura de Mercado Pago. Aquí nunca solicitamos datos de tu tarjeta.</span>
                   </div>
                 </section>
               </div>
