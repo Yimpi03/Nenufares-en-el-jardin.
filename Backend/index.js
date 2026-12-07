@@ -186,8 +186,9 @@ app.post(
     // Persistent, atomic attempt budgets shared across instances and restarts.
     // Account-wide budget prevents rotating IPs from bypassing the limit.
     const budgets = expectedRole === "admin"
-      ? [[hash("admin:account:"+normalizedEmail), 5, 1800],
-         [hash("admin:ip:"+req.ip), 15, 900]]
+      ? [[hash("admin:ip:"+req.ip), 6, 900],
+         [hash("admin:account:"+normalizedEmail), 3, 1800],
+         [hash("admin:daily:"+normalizedEmail), 9, 86400]]
       : [[hash("client:account:"+normalizedEmail), 10, 900],
          [hash("client:ip:"+req.ip), 40, 900]];
     for (const [key, limit, seconds] of budgets) {
@@ -211,7 +212,7 @@ app.post(
     const valid = await bcrypt.compare(password, u?.password_hash || "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxpD1xqZVg6YqQ3Z4QZ5QZ5QZ5K");
     if (!u || !valid || u.rol !== expectedRole)
       fail("Correo o contraseña incorrectos.",401);
-    await pool.query("DELETE FROM login_failures WHERE key=$1", [budgets[0][0]]);
+    await pool.query("DELETE FROM login_failures WHERE key = ANY($1::text[])", [expectedRole === "admin" ? [budgets[1][0], budgets[2][0]] : [budgets[0][0]]]);
     const token = randomBytes(32).toString("hex");
     await pool.query("DELETE FROM sesiones WHERE vence_en<=NOW()");
     if (req.sessionHash)
