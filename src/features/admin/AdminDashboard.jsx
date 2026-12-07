@@ -103,8 +103,7 @@ const AdminDashboard = ({
             <Users size={18} /> Clientes y correos
           </button>
           <button
-            className={`admin-nav-btn ${activeTab === "seguridad" && <AdminAccount email={adminEmail} onLogout={onLogout} />}
-        {activeTab === "textos" ? "active" : ""}`}
+            className={`admin-nav-btn ${activeTab === "textos" ? "active" : ""}`}
             onClick={() => setActiveTab("textos")}
           >
             <FileText size={18} /> Editor de contenido
@@ -125,6 +124,7 @@ const AdminDashboard = ({
 
       {/* CONTENIDO PRINCIPAL */}
       <main className="admin-main-content">
+        {activeTab === "seguridad" && <AdminAccount email={adminEmail} onLogout={onLogout} />}
         {activeTab === "textos" && <ModuleTextEditor onNavigate={navigateFromTexts} />}
         {activeTab === "contacto" && <BrandContactManager />}
         {activeTab === "clientes" && <AdminCommerce tab="clientes" />}
