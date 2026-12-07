@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, randomInt, createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import pool from "./db.js";
@@ -257,6 +257,41 @@ app.post(
     });
   }),
 );
+// Optional email delivery pilot; never changes credentials or login requirements.
+const mailReady = () => Boolean(process.env.RESEND_API_KEY && process.env.SECURITY_MAIL_FROM && process.env.SECURITY_CODE_SECRET?.length >= 32);
+const codeDigest = (key,code) => createHmac("sha256",process.env.SECURITY_CODE_SECRET).update(key+":"+code).digest("hex");
+app.get("/api/admin/account/email-status",admin,(req,res)=>res.json({configured:mailReady(),required:false}));
+app.post("/api/admin/account/email-test",admin,authLimit,wrap(async(req,res)=>{
+  if(!mailReady()) fail("El servicio de correo todavía no está configurado.",503);
+  const {currentPassword,email}=req.body||{};
+  if(typeof currentPassword!=="string" || Buffer.byteLength(currentPassword)>72 || !emailOK(email)) fail("Datos inválidos.");
+  const u=(await pool.query("SELECT email,password_hash FROM usuarios WHERE id=$1 AND rol='admin'",[req.user.id])).rows[0];
+  if(!u || !(await bcrypt.compare(currentPassword,u.password_hash))) fail("Contraseña actual incorrecta.",401);
+  const target=email.trim().toLowerCase(), key=hash("mail-test:"+req.user.id), code=String(randomInt(100000,1000000));
+  const db=await pool.connect();
+  try{
+    await db.query("BEGIN");
+    await db.query("SELECT id FROM usuarios WHERE id=$1 FOR UPDATE",[req.user.id]);
+    const budget=await db.query(`INSERT INTO login_failures(key,attempts,until_at) VALUES($1,1,NOW()+INTERVAL '1 hour') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_failures.until_at<=NOW() THEN 1 ELSE login_failures.attempts+1 END,until_at=CASE WHEN login_failures.until_at<=NOW() THEN NOW()+INTERVAL '1 hour' ELSE login_failures.until_at END WHERE login_failures.until_at<=NOW() OR login_failures.attempts<3 RETURNING attempts`,[hash("mail-budget:"+req.user.id)]);
+    if(!budget.rowCount) fail("Máximo de tres envíos por hora.",429);
+    const old=(await db.query("SELECT sent_at FROM admin_email_tests WHERE key=$1",[key])).rows[0];
+    if(old && Date.now()-new Date(old.sent_at).getTime()<60000) fail("Espera 60 segundos antes de reenviar.",429);
+    await db.query(`INSERT INTO admin_email_tests(key,digest,attempts,sent_at,expires_at) VALUES($1,$2,0,NOW(),NOW()+INTERVAL '5 minutes') ON CONFLICT(key) DO UPDATE SET digest=EXCLUDED.digest,attempts=0,sent_at=NOW(),expires_at=EXCLUDED.expires_at`,[key,codeDigest(key,code)]);
+    await db.query("COMMIT");
+  }catch(e){await db.query("ROLLBACK");throw e;}finally{db.release();}
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+process.env.RESEND_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({from:process.env.SECURITY_MAIL_FROM,to:[target],subject:"Nenúfares | Código de prueba",text:"Tu código de prueba es "+code+". Caduca en 5 minutos. No modifica tus credenciales."}),signal:AbortSignal.timeout(10000)});
+  if(!response.ok) fail("No se pudo enviar el correo de prueba.",502);
+  res.json({success:true});
+}));
+app.post("/api/admin/account/email-test/verify",admin,authLimit,wrap(async(req,res)=>{
+  if(!mailReady()) fail("Correo no configurado.",503);
+  const code=req.body?.code;
+  if(typeof code!=="string" || !/^\d{6}$/.test(code)) fail("Introduce seis dígitos.");
+  const key=hash("mail-test:"+req.user.id);
+  const result=await pool.query(`UPDATE admin_email_tests SET attempts=attempts+1,expires_at=CASE WHEN digest=$2 THEN NOW() ELSE expires_at END WHERE key=$1 AND expires_at>NOW() AND attempts<3 RETURNING digest=$2 AS valid`,[key,codeDigest(key,code)]);
+  if(!result.rows[0]?.valid) fail("Código incorrecto, vencido o agotado.",400);
+  res.json({success:true});
+}));
 app.put("/api/admin/account", admin, authLimit, wrap(async (req,res) => {
   const { currentPassword, email, newPassword } = req.body || {};
   if (typeof currentPassword !== "string" || Buffer.byteLength(currentPassword)>72 ||
@@ -917,6 +952,7 @@ export async function initialize() {
     await db.query(
       await readFile(new URL("./schema.sql", import.meta.url), "utf8"),
     );
+    await db.query("CREATE TABLE IF NOT EXISTS admin_email_tests (key text PRIMARY KEY,digest text NOT NULL,attempts integer NOT NULL,sent_at timestamptz NOT NULL,expires_at timestamptz NOT NULL)");
     await seed(db);
     await migrateCommerce(db);
     await bootstrapRequestedAdmin(db);
