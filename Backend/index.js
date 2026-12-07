@@ -40,10 +40,12 @@ const text = (v, max = 200) =>
 const emailOK = (v) => text(v, 254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res)).catch(next);
-const cookie = (res, token, age = 86400) =>
+const portalRole = req => req.get("X-Nenufares-Portal") === "admin" ? "admin" : "client";
+const cookieName = req => portalRole(req) === "admin" ? "nenufares_admin_session" : "nenufares_session";
+const cookie = (req, res, token, age = 86400) =>
   res.setHeader(
     "Set-Cookie",
-    `nenufares_session=${token}; HttpOnly; SameSite=Lax; Path=/api; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    `${cookieName(req)}=${token}; HttpOnly; SameSite=Lax; Path=/api; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
   );
 // Limit authentication attempts per local client without logging passwords.
 const attempts = new Map();
@@ -68,15 +70,17 @@ app.use("/api", (req, res, next) => {
     const token = (req.headers.cookie || "")
       .split(";")
       .map((x) => x.trim())
-      .find((x) => x.startsWith("nenufares_session="))
+      .find((x) => x.startsWith(cookieName(req) + "="))
       ?.split("=")[1];
     if (token) {
       const q = await pool.query(
         `SELECT u.id,u.nombre,u.apellido,u.email,u.rol AS role FROM sesiones s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token_hash=$1 AND s.vence_en>NOW()`,
         [hash(token)],
       );
-      req.user = q.rows[0];
-      req.sessionHash = hash(token);
+      if (q.rows[0]?.role === portalRole(req)) {
+        req.user = q.rows[0];
+        req.sessionHash = hash(token);
+      }
     }
     // This middleware deliberately passes to routes below.
     next();
@@ -154,9 +158,11 @@ app.post(
   }),
 );
 app.post(
-  "/api/login",
+  ["/api/login", "/api/admin/login"],
   authLimit,
   wrap(async (req, res) => {
+    const expectedRole = req.path === "/api/admin/login" ? "admin" : "client";
+    if (portalRole(req) !== expectedRole) fail("Acceso no permitido.", 403);
     const { email, password } = req.body;
     if (
       !emailOK(email) ||
@@ -177,7 +183,7 @@ app.post(
       email.trim().toLowerCase(),
     ]);
     const u = q.rows[0];
-    if (!u || !(await bcrypt.compare(password, u.password_hash))) {
+    if (!u || !(await bcrypt.compare(password, u.password_hash)) || u.rol !== expectedRole) {
       await pool.query(
         "INSERT INTO login_failures(key,attempts,until_at) VALUES($1,1,NOW()+INTERVAL '15 minutes') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_failures.until_at<NOW() THEN 1 ELSE login_failures.attempts+1 END,until_at=CASE WHEN login_failures.until_at<NOW() THEN NOW()+INTERVAL '15 minutes' ELSE login_failures.until_at END",
         [failureKey],
@@ -198,7 +204,7 @@ app.post(
       "INSERT INTO sesiones(token_hash,usuario_id,vence_en) VALUES($1,$2,NOW()+INTERVAL '1 day')",
       [hash(token), u.id],
     );
-    cookie(res, token);
+    cookie(req, res, token);
     res.json({
       user: {
         id: u.id,
@@ -218,7 +224,7 @@ app.post(
       await pool.query("DELETE FROM sesiones WHERE token_hash=$1", [
         req.sessionHash,
       ]);
-    cookie(res, "", 0);
+    cookie(req, res, "", 0);
     res.json({ success: true });
   }),
 );
@@ -795,8 +801,14 @@ function eventDate(x) {
     fail("Fecha inválida. Usa AAAA-MM-DD o 25 Oct 2026.");
   return date;
 }
-if (process.env.NODE_ENV === "production")
+if (process.env.NODE_ENV === "production") {
+  app.get(["/gestion-privada", "/gestion-privada/"], (req, res) => {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+    res.setHeader("Cache-Control", "no-store");
+    res.sendFile(fileURLToPath(new URL("../dist/index.html", import.meta.url)));
+  });
   app.use(express.static(fileURLToPath(new URL("../dist/", import.meta.url))));
+}
 app.use((req, res) => res.status(404).json({ message: "Ruta no encontrada." }));
 app.use((e, req, res, next) => {
   void next;

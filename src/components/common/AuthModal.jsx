@@ -5,7 +5,7 @@ import './AuthModal.css';
 import {PolicyLink} from '../../commerce/Policies';
 import {POLICY_VERSION} from '../../../shared/commerce';
 
-const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
+const AuthModal = ({ isOpen, onClose, onLoginSuccess, adminOnly = false }) => {
   const [authMode, setAuthMode] = useState('login'); 
 
   const [formData, setFormData] = useState({
@@ -35,7 +35,7 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
         const result=await api('/register',{method:'POST',body:{...formData,acceptedTerms,policyVersion:POLICY_VERSION}});
         setMessage(result.message);setAuthMode('login');setFormData({...formData,password:''});
       } else {
-        const result=await api('/login',{method:'POST',body:{email:formData.email,password:formData.password}});
+        const result=await api(adminOnly ? '/admin/login' : '/login',{method:'POST',body:{email:formData.email,password:formData.password}});
         await onLoginSuccess(result.user.email,result.user.role);setMessage('');setFormData({...formData,password:''});onClose();
       }
     } catch(error) {setMessage(error.message);} finally {delete form.dataset.busy;}
@@ -44,15 +44,15 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
   return (
     <div className="auth-overlay" onClick={onClose}>
       <div className="auth-modal-content" onClick={(e) => e.stopPropagation()}>
-        <button className="auth-close-btn" onClick={onClose}>
+        {!adminOnly && <button className="auth-close-btn" onClick={onClose}>
           <X size={20} />
-        </button>
+        </button>}
 
         {/* --- VISTA 1: INICIAR SESIÓN --- */}
         {authMode === 'login' && (
           <div className="auth-form-container">
-            <h2>Iniciar Sesión</h2>
-            <p className="auth-subtitle">Accede a tu cuenta o panel de control</p>
+            <h2>{adminOnly ? "Acceso administrativo" : "Iniciar Sesión"}</h2>
+            <p className="auth-subtitle">{adminOnly ? "Acceso exclusivo para personal autorizado" : "Accede a tu cuenta de cliente"}</p>
 
             {message && <div className="auth-success-msg">{message}</div>}
 
@@ -87,22 +87,22 @@ const AuthModal = ({ isOpen, onClose, onLoginSuccess }) => {
                 </div>
               </div>
 
-              <div className="auth-links-row">
+              {!adminOnly && <div className="auth-links-row">
                 <span className="forgot-link" onClick={() => changeMode('forgot')}>
                   ¿Olvidaste tu contraseña?
                 </span>
-              </div>
+              </div>}
 
               <button type="submit" className="auth-submit-btn">Ingresar</button>
             </form>
 
-            <div className="auth-switch-prompt">
+            {!adminOnly && <div className="auth-switch-prompt">
               ¿No tienes una cuenta? <span onClick={() => changeMode('register')}>Regístrate aquí</span>
-            </div>
+            </div>}
 
-            <button className="back-to-store-btn" onClick={onClose}>
+            {!adminOnly && <button className="back-to-store-btn" onClick={onClose}>
               <ArrowLeft size={16} /> Volver a la tienda
-            </button>
+            </button>}
           </div>
         )}
 

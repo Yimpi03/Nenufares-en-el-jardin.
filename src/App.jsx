@@ -2,7 +2,8 @@ import { useStore } from './commerce/useStore';
 import { family } from '../shared/commerce.js';
 import { ModuleTextContext } from './commerce/useModuleText';
 import { useState, useEffect, useCallback } from 'react';
-import { api } from './api';
+import { api, adminPortal } from './api';
+import AuthModal from './components/common/AuthModal';
 import { useCatalogCollection } from './useCatalogCollection';
 // Componentes globales (common)
 import Navbar from './components/common/Navbar';
@@ -109,7 +110,10 @@ function App() {
   const totalItemsCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   // VISTA DEL ADMINISTRADOR
-  if (userSession && userSession.role === 'admin') {
+  if (adminPortal && userSession?.role !== 'admin') {
+    return <main className="atelier-loading"><AuthModal isOpen adminOnly onClose={()=>{}} onLoginSuccess={refresh}/></main>;
+  }
+  if (adminPortal && userSession && userSession.role === 'admin') {
     return (
       <><Policies/><AdminDashboard 
         adminEmail={userSession.email} 
