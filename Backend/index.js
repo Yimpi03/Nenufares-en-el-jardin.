@@ -257,6 +257,26 @@ app.post(
     });
   }),
 );
+app.put("/api/admin/account", admin, authLimit, wrap(async (req,res) => {
+  const { currentPassword, email, newPassword } = req.body || {};
+  if (typeof currentPassword !== "string" || Buffer.byteLength(currentPassword)>72 ||
+      !emailOK(email) || (newPassword && (typeof newPassword !== "string" || newPassword.length<12 || Buffer.byteLength(newPassword)>72)))
+    fail("Revisa el correo y las contraseñas. La nueva debe tener al menos 12 caracteres.",400);
+  const db=await pool.connect();
+  try {
+    await db.query("BEGIN");
+    const u=(await db.query("SELECT email,password_hash FROM usuarios WHERE id=$1 AND rol='admin' FOR UPDATE",[req.user.id])).rows[0];
+    if (!u || !(await bcrypt.compare(currentPassword,u.password_hash))) fail("Contraseña actual incorrecta.",401);
+    const normalized=email.trim().toLowerCase();
+    if (normalized===u.email.toLowerCase() && !newPassword) fail("No hay cambios.",400);
+    const passwordHash=newPassword ? await bcrypt.hash(newPassword,12) : u.password_hash;
+    await db.query("UPDATE usuarios SET email=$1,password_hash=$2 WHERE id=$3",[normalized,passwordHash,req.user.id]);
+    await db.query("DELETE FROM sesiones WHERE usuario_id=$1",[req.user.id]);
+    await db.query("COMMIT");
+  } catch(e) { await db.query("ROLLBACK"); throw e; } finally {db.release();}
+  cookie(req,res,"",0);
+  res.json({success:true});
+}));
 app.get("/api/me", (req, res) => res.json({ user: req.user || null }));
 app.post(
   "/api/logout",

@@ -9,6 +9,7 @@ import {
   Truck,
   LogOut,
   FileText,
+  ShieldCheck,
 } from "lucide-react";
 import InventoryWorkspace from "./InventoryWorkspace";
 import AdminEvents from "./AdminEvents";
@@ -17,6 +18,7 @@ import AdminOrders from "./AdminOrders";
 import AdminSuppliers from "./AdminSuppliers";
 import AdminStats from "./AdminStats";
 import "./AdminDashboard.css";
+import AdminAccount from "./AdminAccount";
 import AdminCommerce from "../../commerce/AdminCommerce";
 
 const AdminDashboard = ({
@@ -101,7 +103,8 @@ const AdminDashboard = ({
             <Users size={18} /> Clientes y correos
           </button>
           <button
-            className={`admin-nav-btn ${activeTab === "textos" ? "active" : ""}`}
+            className={`admin-nav-btn ${activeTab === "seguridad" && <AdminAccount email={adminEmail} onLogout={onLogout} />}
+        {activeTab === "textos" ? "active" : ""}`}
             onClick={() => setActiveTab("textos")}
           >
             <FileText size={18} /> Editor de contenido
@@ -109,6 +112,9 @@ const AdminDashboard = ({
           <button className={`admin-nav-btn ${activeTab === "contacto" ? "active" : ""}`}
             onClick={() => setActiveTab("contacto")}>
             Contacto, redes y logo
+          </button>
+          <button className={`admin-nav-btn ${activeTab === "seguridad" ? "active" : ""}`} onClick={() => setActiveTab("seguridad")}>
+            <ShieldCheck size={18} /> Seguridad de la cuenta
           </button>
         </nav>
 
