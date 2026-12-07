@@ -18,6 +18,18 @@ const origin =
   process.env.RENDER_EXTERNAL_URL ||
   "http://localhost:5173";
 if (process.env.RENDER) app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+  if (process.env.RENDER || process.env.NODE_ENV === "production")
+    res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  res.setHeader("Content-Security-Policy", "object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use(cors({ origin, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => {
@@ -45,7 +57,7 @@ const cookieName = req => portalRole(req) === "admin" ? "nenufares_admin_session
 const cookie = (req, res, token, age = 86400) =>
   res.setHeader(
     "Set-Cookie",
-    `${cookieName(req)}=${token}; HttpOnly; SameSite=Lax; Path=/api; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+    `${cookieName(req)}=${token}; HttpOnly; SameSite=${portalRole(req) === "admin" ? "Strict" : "Lax"}; Path=/api; Max-Age=${age}${(process.env.RENDER || process.env.NODE_ENV === "production") ? "; Secure" : ""}`,
   );
 // Limit authentication attempts per local client without logging passwords.
 const attempts = new Map();
@@ -53,13 +65,13 @@ setInterval(() => {
   for (const [k, v] of attempts) if (v.until < Date.now()) attempts.delete(k);
 }, 60000).unref();
 const authLimit = (req, res, next) => {
-  const k = req.ip;
+  const k = req.ip + ":" + portalRole(req);
   let v = attempts.get(k);
   if (!v || v.until < Date.now()) {
     v = { count: 0, until: Date.now() + 900000 };
     attempts.set(k, v);
   }
-  if (++v.count > 50)
+  if (++v.count > (portalRole(req) === "admin" ? 15 : 50))
     return res
       .status(429)
       .json({ message: "Demasiados intentos. Espera 15 minutos." });
@@ -72,7 +84,7 @@ app.use("/api", (req, res, next) => {
       .map((x) => x.trim())
       .find((x) => x.startsWith(cookieName(req) + "="))
       ?.split("=")[1];
-    if (token) {
+    if (token && /^[a-f0-9]{64}$/.test(token)) {
       const q = await pool.query(
         `SELECT u.id,u.nombre,u.apellido,u.email,u.rol AS role FROM sesiones s JOIN usuarios u ON u.id=s.usuario_id WHERE s.token_hash=$1 AND s.vence_en>NOW()`,
         [hash(token)],
@@ -177,7 +189,7 @@ app.post(
         [failureKey],
       )
     ).rows[0];
-    if (f && Number(f.attempts) >= 10 && new Date(f.until_at) > new Date())
+    if (f && Number(f.attempts) >= (expectedRole === "admin" ? 5 : 10) && new Date(f.until_at) > new Date())
       fail("Demasiados intentos. Espera 15 minutos.", 429);
     const q = await pool.query("SELECT * FROM usuarios WHERE LOWER(email)=$1", [
       email.trim().toLowerCase(),
@@ -201,10 +213,10 @@ app.post(
         req.sessionHash,
       ]);
     await pool.query(
-      "INSERT INTO sesiones(token_hash,usuario_id,vence_en) VALUES($1,$2,NOW()+INTERVAL '1 day')",
-      [hash(token), u.id],
+      "INSERT INTO sesiones(token_hash,usuario_id,vence_en) VALUES($1,$2,NOW()+$3::interval)",
+      [hash(token), u.id, expectedRole === "admin" ? "2 hours" : "1 day"],
     );
-    cookie(req, res, token);
+    cookie(req, res, token, expectedRole === "admin" ? 7200 : 86400);
     res.json({
       user: {
         id: u.id,
