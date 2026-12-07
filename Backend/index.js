@@ -182,30 +182,36 @@ app.post(
       Buffer.byteLength(password) > 72
     )
       fail("Correo o contraseña incorrectos.", 401);
-    const failureKey = hash(`${req.ip}:${email.trim().toLowerCase()}`);
-    const f = (
-      await pool.query(
-        "SELECT attempts,until_at FROM login_failures WHERE key=$1",
-        [failureKey],
-      )
-    ).rows[0];
-    if (f && Number(f.attempts) >= (expectedRole === "admin" ? 5 : 10) && new Date(f.until_at) > new Date())
-      fail("Demasiados intentos. Espera 15 minutos.", 429);
-    const q = await pool.query("SELECT * FROM usuarios WHERE LOWER(email)=$1", [
-      email.trim().toLowerCase(),
-    ]);
-    const u = q.rows[0];
-    if (!u || !(await bcrypt.compare(password, u.password_hash)) || u.rol !== expectedRole) {
-      await pool.query(
-        "INSERT INTO login_failures(key,attempts,until_at) VALUES($1,1,NOW()+INTERVAL '15 minutes') ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_failures.until_at<NOW() THEN 1 ELSE login_failures.attempts+1 END,until_at=CASE WHEN login_failures.until_at<NOW() THEN NOW()+INTERVAL '15 minutes' ELSE login_failures.until_at END",
-        [failureKey],
-      );
-      fail("Correo o contraseña incorrectos.", 401);
+    const normalizedEmail = email.trim().toLowerCase();
+    // Persistent, atomic attempt budgets shared across instances and restarts.
+    // Account-wide budget prevents rotating IPs from bypassing the limit.
+    const budgets = expectedRole === "admin"
+      ? [[hash("admin:account:"+normalizedEmail), 5, 1800],
+         [hash("admin:ip:"+req.ip), 15, 900]]
+      : [[hash("client:account:"+normalizedEmail), 10, 900],
+         [hash("client:ip:"+req.ip), 40, 900]];
+    for (const [key, limit, seconds] of budgets) {
+      const result = await pool.query(
+        `INSERT INTO login_failures(key,attempts,until_at)
+          VALUES($1,1,NOW()+$3::int*INTERVAL '1 second')
+          ON CONFLICT(key) DO UPDATE SET
+            attempts=CASE WHEN login_failures.until_at<=NOW() THEN 1 ELSE login_failures.attempts+1 END,
+            until_at=CASE WHEN login_failures.until_at<=NOW() THEN NOW()+$3::int*INTERVAL '1 second' ELSE login_failures.until_at END
+          WHERE login_failures.until_at<=NOW() OR login_failures.attempts<$2
+          RETURNING attempts`, [key,limit,seconds]);
+      if (!result.rowCount) {
+        const lock = await pool.query("SELECT GREATEST(1,CEIL(EXTRACT(EPOCH FROM until_at-NOW()))) AS seconds FROM login_failures WHERE key=$1",[key]);
+        res.setHeader("Retry-After", String(lock.rows[0]?.seconds || seconds));
+        fail("Demasiados intentos. Espera antes de volver a iniciar sesión.",429);
+      }
     }
-    await pool.query(
-      "DELETE FROM login_failures WHERE key=$1 OR until_at<NOW()",
-      [failureKey],
-    );
+    const q = await pool.query("SELECT * FROM usuarios WHERE LOWER(email)=$1", [normalizedEmail]);
+    const u = q.rows[0];
+    // Dummy hash for unknown accounts reduces timing-based account discovery.
+    const valid = await bcrypt.compare(password, u?.password_hash || "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxpD1xqZVg6YqQ3Z4QZ5QZ5QZ5K");
+    if (!u || !valid || u.rol !== expectedRole)
+      fail("Correo o contraseña incorrectos.",401);
+    await pool.query("DELETE FROM login_failures WHERE key=$1", [budgets[0][0]]);
     const token = randomBytes(32).toString("hex");
     await pool.query("DELETE FROM sesiones WHERE vence_en<=NOW()");
     if (req.sessionHash)
