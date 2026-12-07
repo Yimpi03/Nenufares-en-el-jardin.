@@ -292,6 +292,10 @@ app.post("/api/admin/account/email-test/verify",admin,authLimit,wrap(async(req,r
   if(!result.rows[0]?.valid) fail("Código incorrecto, vencido o agotado.",400);
   res.json({success:true});
 }));
+app.get("/api/admin/account/sessions",admin,wrap(async(req,res)=>{
+ const q=await pool.query("SELECT vence_en,token_hash=$2 AS current FROM sesiones WHERE usuario_id=$1 AND vence_en>NOW()",[req.user.id,req.sessionHash]);
+ res.json({sessions:q.rows});
+}));
 app.put("/api/admin/account", admin, authLimit, wrap(async (req,res) => {
   const { currentPassword, email, newPassword } = req.body || {};
   if (typeof currentPassword !== "string" || Buffer.byteLength(currentPassword)>72 ||
