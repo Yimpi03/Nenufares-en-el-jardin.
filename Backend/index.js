@@ -77,6 +77,9 @@ const authLimit = (req, res, next) => {
       .json({ message: "Demasiados intentos. Espera 15 minutos." });
   next();
 };
+app.get("/robots.txt", (req,res) => {
+  res.type("text/plain").send("User-agent: *\nDisallow: /gestion-privada\nDisallow: /api/\n");
+});
 app.use("/api", (req, res, next) => {
   (async () => {
     const token = (req.headers.cookie || "")
@@ -214,6 +217,25 @@ app.post(
       fail("Correo o contraseña incorrectos.",401);
     await pool.query("DELETE FROM login_failures WHERE key = ANY($1::text[])", [expectedRole === "admin" ? [budgets[1][0], budgets[2][0]] : [budgets[0][0]]]);
     const token = randomBytes(32).toString("hex");
+    if (expectedRole === "admin") {
+      const db = await pool.connect();
+      try {
+        await db.query("BEGIN");
+        await db.query("SELECT id FROM usuarios WHERE id=$1 FOR UPDATE",[u.id]);
+        const day = await db.query("SELECT (NOW() AT TIME ZONE 'America/Merida')::date::text AS day");
+        const key = hash("admin:success:"+u.id+":"+day.rows[0].day);
+        const count = await db.query(`INSERT INTO login_failures(key,attempts,until_at)
+          VALUES($1,1,((NOW() AT TIME ZONE 'America/Merida')::date+1)::timestamp AT TIME ZONE 'America/Merida')
+          ON CONFLICT(key) DO UPDATE SET attempts=login_failures.attempts+1
+          WHERE login_failures.attempts<13 RETURNING attempts`,[key]);
+        if (!count.rowCount) fail("Límite diario de accesos alcanzado.",429);
+        await db.query("DELETE FROM sesiones WHERE usuario_id=$1",[u.id]);
+        await db.query("INSERT INTO sesiones(token_hash,usuario_id,vence_en) VALUES($1,$2,NOW()+INTERVAL '2 hours')",[hash(token),u.id]);
+        await db.query("COMMIT");
+      } catch(e) { await db.query("ROLLBACK"); throw e; } finally { db.release(); }
+      cookie(req,res,token,7200);
+      return res.json({user:{id:u.id,nombre:u.nombre,apellido:u.apellido,email:u.email,role:u.rol}});
+    }
     await pool.query("DELETE FROM sesiones WHERE vence_en<=NOW()");
     if (req.sessionHash)
       await pool.query("DELETE FROM sesiones WHERE token_hash=$1", [
