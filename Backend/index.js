@@ -960,6 +960,20 @@ export async function initialize() {
     await seed(db);
     await migrateCommerce(db);
     await bootstrapRequestedAdmin(db);
+    // Owner-authorized, one-time recovery via a private Render environment variable.
+    const recovery = process.env.ADMIN_RECOVERY_PASSWORD;
+    if (recovery) {
+      const marker = "owner-recovery-20261207";
+      if (!(await db.query("SELECT id FROM app_migrations WHERE id=$1",[marker])).rowCount) {
+        if (recovery.length < 12 || Buffer.byteLength(recovery)>72) throw new Error("Invalid recovery password length");
+        const result = await db.query("UPDATE usuarios SET password_hash=$1 WHERE LOWER(email)=$2 AND rol='admin' RETURNING id",[await bcrypt.hash(recovery,12),"admisariteyaflores@gmail.com"]);
+        if(result.rowCount!==1) throw new Error("Recovery account not found");
+        await db.query("DELETE FROM sesiones WHERE usuario_id=$1",[result.rows[0].id]);
+        const keys=["admin:account:admisariteyaflores@gmail.com","admin:daily:admisariteyaflores@gmail.com"].map(hash);
+        await db.query("DELETE FROM login_failures WHERE key=ANY($1::text[])",[keys]);
+        await db.query("INSERT INTO app_migrations(id) VALUES($1)",[marker]);
+      }
+    }
     await db.query(
       await readFile(new URL("./catalog-images.sql", import.meta.url), "utf8"),
     );
